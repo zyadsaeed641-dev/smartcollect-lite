@@ -1,38 +1,43 @@
-// Capture CLI status privately; export ONLY public values, never secrets/admin keys.
-import { execFileSync } from "node:child_process";
+import { resolve } from "node:path";
+// Export ONLY public local settings. Never print raw CLI status or error output.
 import { writeFileSync, appendFileSync, chmodSync, existsSync } from "node:fs";
-if (existsSync("supabase/.temp/project-ref"))
-  throw new Error("Refusing a linked project.");
-let status;
+import {
+  runSupabase,
+  localEnvironment,
+  printLocalDiagnostics,
+  LocalSupabaseError,
+  projectRoot,
+} from "./lib/local-supabase.mjs";
+
 try {
-  status = JSON.parse(
-    execFileSync(
-      process.env.SUPABASE_CLI_PATH ?? "supabase",
-      ["status", "-o", "json"],
-      { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
-    ),
+  if (existsSync(resolve(projectRoot, "supabase/.temp/project-ref")))
+    throw new LocalSupabaseError(
+      "LINKED_PROJECT",
+      "Refusing a linked project.",
+    );
+  const values = localEnvironment(runSupabase(["status", "-o", "json"]));
+  if (process.argv.includes("--github-env")) {
+    if (!process.env.GITHUB_ENV)
+      throw new LocalSupabaseError(
+        "GITHUB_ENV_MISSING",
+        "GITHUB_ENV is required.",
+      );
+    appendFileSync(process.env.GITHUB_ENV, values);
+  } else {
+    writeFileSync(resolve(projectRoot, ".env.test.local"), values, {
+      mode: 0o600,
+    });
+    chmodSync(resolve(projectRoot, ".env.test.local"), 0o600);
+  }
+  console.log(
+    "Wrote local public application/test settings; values were not printed.",
   );
-} catch {
-  // Do not print captured status or parser snippets: they can contain admin keys.
-  throw new Error("Could not read the local Supabase status.");
+} catch (error) {
+  console.error(
+    error instanceof LocalSupabaseError
+      ? error.message
+      : "Local settings export failed; raw error output is withheld.",
+  );
+  printLocalDiagnostics();
+  process.exitCode = 1;
 }
-const url = status.API_URL;
-const key = status.PUBLISHABLE_KEY;
-const mailpit = status.MAILPIT_URL;
-for (const value of [url, mailpit]) {
-  if (!value || !["127.0.0.1", "localhost"].includes(new URL(value).hostname))
-    throw new Error("Local URLs are required.");
-}
-if (!key?.startsWith("sb_publishable_") || /\s/.test(key))
-  throw new Error("Local publishable key unavailable.");
-const values = `NEXT_PUBLIC_SUPABASE_URL=${url}\nNEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${key}\nSITE_URL=http://127.0.0.1:3100\nTEST_MAILPIT_URL=${mailpit}\n`;
-if (process.argv.includes("--github-env")) {
-  if (!process.env.GITHUB_ENV) throw new Error("GITHUB_ENV is required.");
-  appendFileSync(process.env.GITHUB_ENV, values);
-} else {
-  writeFileSync(".env.test.local", values, { mode: 0o600 });
-  chmodSync(".env.test.local", 0o600);
-}
-console.log(
-  "Wrote local public application/test settings; values were not printed.",
-);
