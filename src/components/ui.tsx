@@ -11,16 +11,19 @@ export function StatusBadge({ status }: { status: Invoice["status"] }) {
 export function EmptyState({
   title,
   description,
+  headingLevel = 3,
 }: {
   title: string;
   description: string;
+  headingLevel?: 2 | 3;
 }) {
+  const Heading = headingLevel === 2 ? "h2" : "h3";
   return (
     <div className="empty-state">
       <span className="empty-icon">
         <Inbox size={23} />
       </span>
-      <h3>{title}</h3>
+      <Heading>{title}</Heading>
       <p>{description}</p>
     </div>
   );

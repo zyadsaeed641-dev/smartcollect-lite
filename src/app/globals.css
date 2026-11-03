@@ -1,7 +1,7 @@
 @import "tailwindcss";
 :root {
   --ink: #243d34;
-  --muted: #808a84;
+  --muted: #5d6b60;
   --green: #1a5842;
   --border: #e9ece6;
   --canvas: #f8f9f5;
@@ -37,8 +37,9 @@ button {
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
-select:focus-visible {
-  outline: 3px solid #8cb69d;
+select:focus-visible,
+.table-scroll:focus-visible {
+  outline: 3px solid var(--green);
   outline-offset: 4px;
 }
 button,
@@ -55,6 +56,10 @@ select {
   display: flex;
   flex-direction: column;
   z-index: 10;
+  overflow-y: auto;
+}
+.sidebar > * {
+  flex-shrink: 0;
 }
 .brand {
   display: flex;
@@ -78,7 +83,7 @@ select {
   align-self: center;
   font-size: 8px;
   letter-spacing: 1px;
-  color: #648174;
+  color: #486655;
   background: #edf3eb;
   padding: 4px;
   border-radius: 4px;
@@ -125,7 +130,7 @@ select {
 }
 .nav-label {
   font-size: 9px;
-  color: #9aa299;
+  color: var(--muted);
   font-weight: 600;
   letter-spacing: 1.5px;
   margin: 31px 12px 13px;
@@ -136,7 +141,7 @@ select {
   gap: 12px;
   padding: 13px 13px;
   margin-bottom: 5px;
-  color: #748178;
+  color: var(--muted);
   border-radius: 7px;
   font-size: 12px;
 }
@@ -154,7 +159,7 @@ select {
   background: #f0f2ed;
   padding: 3px 6px;
   border-radius: 4px;
-  color: #778474;
+  color: #52624e;
 }
 .sidebar-bottom {
   margin-top: auto;
@@ -176,7 +181,7 @@ select {
 }
 .tip p {
   font-size: 11px;
-  color: #879080;
+  color: var(--muted);
   line-height: 1.8;
   margin: 9px 0 14px;
 }
@@ -191,7 +196,7 @@ select {
   display: flex;
   gap: 10px;
   font-size: 11px;
-  color: #7f8c83;
+  color: var(--muted);
   padding: 10px 11px 22px;
 }
 .profile {
@@ -211,7 +216,7 @@ select {
   border-radius: 50%;
   height: 34px;
   width: 34px;
-  color: #69775b;
+  color: #526244;
 }
 .online {
   margin-left: auto;
@@ -232,7 +237,7 @@ select {
   padding: 0 42px;
   background: #ffffff80;
   font-size: 11px;
-  color: #91988f;
+  color: var(--muted);
 }
 .topbar > div {
   display: flex;
@@ -243,7 +248,7 @@ select {
   border: 1px solid #e5e9e0;
   padding: 7px 10px;
   border-radius: 6px;
-  color: #70816d;
+  color: #526b4d;
   background: #fff;
   font-size: 10px;
 }
@@ -271,7 +276,7 @@ main {
   letter-spacing: 1.8px;
   font-size: 9px;
   font-weight: 600;
-  color: #809278;
+  color: #536b48;
   margin-bottom: 12px;
 }
 h1 {
@@ -302,7 +307,7 @@ p {
   border-radius: 6px;
   background: #fff;
   font-size: 10px;
-  color: #7d887b;
+  color: var(--muted);
   white-space: nowrap;
 }
 .stats {
@@ -323,7 +328,7 @@ p {
   justify-content: space-between;
   gap: 8px;
   font-size: 11px;
-  color: #7c897e;
+  color: var(--muted);
 }
 .stat-icon {
   display: grid;
@@ -333,7 +338,7 @@ p {
   border-radius: 8px;
 }
 .green {
-  color: #548666;
+  color: #3f6d4f;
   background: #eef5eb;
 }
 .red {
@@ -398,7 +403,7 @@ p {
 .insight-banner p {
   font-size: 11px;
   margin-top: 5px;
-  color: #85907a;
+  color: #58694c;
 }
 .insight-banner a {
   margin-left: auto;
@@ -417,6 +422,7 @@ p {
 }
 .panel-heading {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 15px;
@@ -442,7 +448,7 @@ h2 {
   padding: 3px 6px;
   background: #f2f4ee;
   border-radius: 4px;
-  color: #85947c;
+  color: #58694c;
 }
 .text-link {
   display: flex;
@@ -454,6 +460,7 @@ h2 {
 }
 .table-tools {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
@@ -463,36 +470,34 @@ h2 {
   display: flex;
   align-items: center;
   gap: 8px;
-  border: 1px solid var(--border);
+  border: 1px solid #899585;
   border-radius: 6px;
   padding: 9px 10px;
   width: 285px;
-  color: #97a092;
+  min-height: 44px;
+  color: var(--muted);
 }
 .search input {
   min-width: 0;
   width: 100%;
   border: 0;
   background: transparent;
-  font-size: 10px;
-  outline-offset: 8px;
+  font-size: 16px;
 }
 .search input::placeholder {
-  color: #a0a79b;
-}
-.search kbd {
-  font-size: 12px;
-  color: #a7ae9f;
+  color: #64715f;
 }
 .table-tools select {
   background: #fff;
-  border: 1px solid var(--border);
+  border: 1px solid #899585;
   border-radius: 6px;
   padding: 9px 10px;
-  font-size: 10px;
-  color: #7e8979;
+  font-size: 16px;
+  min-height: 44px;
+  color: var(--muted);
 }
 .table-scroll {
+  position: relative;
   overflow-x: auto;
 }
 table {
@@ -500,11 +505,11 @@ table {
   width: 100%;
   text-align: left;
   white-space: nowrap;
-  font-size: 10px;
+  font-size: 12px;
 }
 thead {
   background: #fafbf8;
-  color: #97a08f;
+  color: var(--muted);
 }
 th {
   padding: 12px 13px;
@@ -519,7 +524,7 @@ td:first-child {
 td {
   padding: 16px 13px;
   border-bottom: 1px solid #f0f2ec;
-  color: #8a9383;
+  color: var(--muted);
 }
 tbody tr:hover {
   background: #fcfdf9;
@@ -540,23 +545,23 @@ tbody tr:hover {
 }
 .peach {
   background: #f4e9e1;
-  color: #a27e68;
+  color: #79533d;
 }
 .purple {
   background: #eeeaf5;
-  color: #9280a9;
+  color: #725f89;
 }
 .yellow {
   background: #f5efd9;
-  color: #a7945b;
+  color: #75602b;
 }
 .blue {
   background: #e8edf4;
-  color: #7a90a3;
+  color: #526d84;
 }
 .pink {
   background: #f4e7eb;
-  color: #ac8093;
+  color: #85596b;
 }
 .client-cell strong {
   display: block;
@@ -568,7 +573,7 @@ tbody tr:hover {
   display: block;
   font-size: 9px;
   margin-top: 5px;
-  color: #a1a99a;
+  color: #64715f;
 }
 td.amount {
   color: #4a5a46;
@@ -576,7 +581,7 @@ td.amount {
   font-weight: 600;
 }
 td.overdue-date {
-  color: #c38e77;
+  color: #9b4935;
 }
 .badge {
   display: inline-flex;
@@ -584,7 +589,7 @@ td.overdue-date {
   align-items: center;
   padding: 5px 8px;
   border-radius: 5px;
-  font-size: 9px;
+  font-size: 11px;
 }
 .badge > span {
   width: 4px;
@@ -593,25 +598,29 @@ td.overdue-date {
   background: currentColor;
 }
 .badge.overdue {
-  color: #bb7d64;
+  color: #97472f;
   background: #fcf0e9;
 }
 .badge.due-soon {
-  color: #b09b5f;
+  color: #786020;
   background: #faf5e7;
 }
 .badge.outstanding {
-  color: #8b9382;
+  color: #59634f;
   background: #f1f3ed;
 }
 .badge.paid {
-  color: #73966b;
+  color: #486c40;
   background: #edf5e9;
 }
 .row-action {
   background: transparent;
   border: 0;
-  color: #9aa68d;
+  color: #536b48;
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-grid;
+  place-items: center;
   padding: 4px;
   border-radius: 4px;
 }
@@ -621,11 +630,12 @@ td.overdue-date {
 }
 .table-footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   padding: 15px 24px;
   font-size: 9px;
-  color: #a0a897;
+  color: var(--muted);
 }
 .bottom-grid {
   display: grid;
@@ -638,7 +648,7 @@ td.overdue-date {
   border: 1px solid #e9ece3;
   padding: 5px 8px;
   border-radius: 5px;
-  color: #9aa38f;
+  color: var(--muted);
   white-space: nowrap;
 }
 .empty-state {
@@ -656,17 +666,17 @@ td.overdue-date {
   margin: 0 auto 16px;
   border-radius: 50%;
 }
-.empty-state h3 {
+.empty-state :is(h2, h3) {
   font-size: 12px;
   font-weight: 500;
-  color: #718068;
+  color: #536447;
   margin: 0 0 8px;
 }
 .empty-state p {
   font-size: 10px;
   max-width: 300px;
   margin: auto;
-  color: #9da591;
+  color: var(--muted);
 }
 .balance-card {
   border: 1px solid #e3e9d9;
@@ -690,7 +700,7 @@ td.overdue-date {
 .balance-card p {
   font-size: 10px;
   max-width: 230px;
-  color: #8b977d;
+  color: #58694c;
 }
 .balance-card a {
   display: flex;
@@ -708,12 +718,15 @@ td.overdue-date {
   color: #dde7cd;
   line-height: 1;
   transform: rotate(15deg);
+  font-family: Georgia, serif;
+  pointer-events: none;
+  opacity: 0.12;
 }
 .mock-note {
   font-size: 9px;
   text-align: center;
   margin: 23px 0;
-  color: #a0a897;
+  color: var(--muted);
 }
 .app-footer {
   display: flex;
@@ -721,15 +734,15 @@ td.overdue-date {
   max-width: 1480px;
   margin: auto;
   padding: 16px 42px 26px;
-  color: #a1aa98;
+  color: var(--muted);
   font-size: 9px;
 }
 .app-footer > span:last-child {
-  color: #89957e;
+  color: var(--muted);
 }
 .app-footer > span > span {
   margin-left: 8px;
-  color: #afb5a7;
+  color: var(--muted);
 }
 .client-grid {
   display: grid;
@@ -791,6 +804,8 @@ td.overdue-date {
   margin: auto;
   max-width: 440px;
   width: calc(100% - 40px);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
   padding: 30px;
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -810,6 +825,7 @@ td.overdue-date {
   border: 0;
   border-radius: 6px;
   padding: 10px 20px;
+  min-height: 44px;
 }
 @media (min-width: 1550px) {
   main {
@@ -868,9 +884,6 @@ td.overdue-date {
   .bottom-grid {
     grid-template-columns: 1.4fr 1fr;
   }
-  .decorative-star {
-    opacity: 0.5;
-  }
   .app-footer {
     padding-left: 25px;
     padding-right: 25px;
@@ -920,12 +933,15 @@ td.overdue-date {
   }
   .sidebar nav {
     display: flex;
+    flex-wrap: wrap;
+    padding: 5px;
     gap: 3px;
     overflow-x: auto;
     margin-top: 18px;
   }
   .nav-link {
-    font-size: 10px;
+    font-size: 12px;
+    min-height: 44px;
     padding: 10px 9px;
     gap: 5px;
     flex-shrink: 0;
@@ -1001,7 +1017,7 @@ td.overdue-date {
     gap: 12px;
   }
   .insight-banner > div {
-    flex: 1;
+    flex: 1 1 calc(100% - 60px);
   }
   .insight-banner strong {
     font-size: 11px;
@@ -1028,16 +1044,14 @@ td.overdue-date {
   .table-tools {
     padding: 0 17px 17px;
     gap: 8px;
+    align-items: stretch;
+    flex-direction: column;
   }
   .search {
     width: 100%;
   }
-  .search input {
-    font-size: 9px;
-  }
   .table-tools select {
-    font-size: 9px;
-    max-width: 112px;
+    width: 100%;
   }
   .table-footer {
     padding: 15px 17px;
@@ -1063,10 +1077,29 @@ td.overdue-date {
     font-size: 12px;
   }
 }
-/* Anchor visually hidden table labels within the horizontal scroll region. */
-.table-scroll { position: relative; }
-.decorative-star { font-family: Georgia, serif; }
-@media (max-width: 650px) {
-  .insight-banner > div { flex: 1 1 calc(100% - 60px); }
-  .insight-banner a { margin-left: 51px; }
+
+/* Keep keyboard targets visible when skipping navigation or scrolling data. */
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 20;
+  padding: 12px 18px;
+  border-radius: 6px;
+  background: var(--green);
+  color: #fff;
+  transform: translateY(calc(-100% - 20px));
+}
+.skip-link:focus {
+  transform: translateY(0);
+}
+.search:focus-within {
+  outline: 3px solid var(--green);
+  outline-offset: 3px;
+}
+.search input:focus-visible {
+  outline: none;
+}
+.table-scroll:focus-visible {
+  outline-offset: -3px;
 }
