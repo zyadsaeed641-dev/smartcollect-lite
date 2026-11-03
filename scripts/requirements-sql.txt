@@ -1,0 +1,2 @@
+# PostgreSQL 17 grammar; parsing does not connect to a database.
+pglast==7.22
