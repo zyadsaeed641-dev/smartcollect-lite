@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   checks:
-    name: Lint, typecheck and build
+    name: Lint, types, unit tests, build and accessibility
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -33,5 +33,20 @@ jobs:
         run: npm run lint
       - name: Check TypeScript
         run: npm run typecheck
+      - name: Test invoice totals and client grouping
+        run: npm test
       - name: Build production application
         run: npm run build
+      - name: Install Chromium and system dependencies
+        run: npx playwright install --with-deps chromium
+      - name: Check accessibility and desktop/mobile behavior
+        run: npm run test:e2e
+      - name: Upload browser test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: playwright-results
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7

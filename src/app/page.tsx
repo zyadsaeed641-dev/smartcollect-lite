@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowUpRight,
@@ -11,11 +12,22 @@ import {
 } from "lucide-react";
 import { StatCard, EmptyState } from "@/components/ui";
 import { InvoiceTable } from "@/components/invoice-table";
-import { invoices, money, total } from "@/lib/data";
+import {
+  invoices,
+  money,
+  invoiceSummary,
+  invoiceCount,
+  reportingDate,
+  reportingMonth,
+} from "@/lib/data";
+
+export const metadata: Metadata = {
+  title: {
+    absolute: "Dashboard — Invoice and cash flow overview | SmartCollect Lite",
+  },
+};
 export default function Dashboard() {
-  const outstanding = invoices
-    .filter((i) => i.status !== "Paid")
-    .reduce((s, i) => s + i.amount, 0);
+  const summary = invoiceSummary(invoices);
   return (
     <>
       <div className="page-heading">
@@ -27,64 +39,72 @@ export default function Dashboard() {
           <p>Welcome back, Jamie. Here’s how your agency is doing.</p>
         </div>
         <div className="date-chip">
-          <CalendarDays size={16} />3 November 2026
+          <CalendarDays size={16} aria-hidden="true" />
+          {new Intl.DateTimeFormat("en-GB", {
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+            timeZone: "UTC",
+          }).format(new Date(reportingDate))}
         </div>
       </div>
       <section className="stats" aria-label="Invoice summary">
         <StatCard
           label="Total outstanding"
-          value={money(outstanding)}
-          detail="Across 5 unpaid invoices"
+          value={money(summary.outstanding.amount)}
+          detail={`Across ${summary.outstanding.count} unpaid ${summary.outstanding.count === 1 ? "invoice" : "invoices"}`}
           tone="green"
           icon={Wallet}
         />
         <StatCard
           label="Overdue"
-          value={money(total("Overdue"))}
-          detail="2 invoices need a nudge"
+          value={money(summary.overdue.amount)}
+          detail={`${invoiceCount(summary.overdue.count)} ${summary.overdue.count === 1 ? "needs" : "need"} a nudge`}
           tone="red"
           icon={Clock3}
         />
         <StatCard
           label="Due soon"
-          value={money(total("Due soon"))}
-          detail="Due in the next 7 days"
+          value={money(summary.dueSoon.amount)}
+          detail={`${invoiceCount(summary.dueSoon.count)} due soon`}
           tone="amber"
           icon={CalendarDays}
         />
         <StatCard
           label="Paid this month"
-          value={money(total("Paid"))}
-          detail="1 invoice paid in November"
+          value={money(summary.paidThisMonth.amount)}
+          detail={`${invoiceCount(summary.paidThisMonth.count)} paid in ${reportingMonth}`}
           tone="green"
           icon={CircleCheck}
         />
       </section>
       <section className="insight-banner">
         <span className="insight-icon">
-          <Sparkles size={22} />
+          <Sparkles size={22} aria-hidden="true" />
         </span>
         <div>
           <strong>Good work deserves to get paid.</strong>
           <p>
-            You have 2 overdue invoices. A friendly follow-up could make all the
-            difference.
+            You have {summary.overdue.count} overdue{" "}
+            {summary.overdue.count === 1 ? "invoice" : "invoices"}. A friendly
+            follow-up could make all the difference.
           </p>
         </div>
         <Link href="/follow-ups">
-          Review follow-ups <ArrowRight size={17} />
+          Review follow-ups <ArrowRight size={17} aria-hidden="true" />
         </Link>
       </section>
       <section className="panel invoices-panel">
         <div className="panel-heading">
           <div>
             <h2>
-              Recent invoices <span className="number-pill">6</span>
+              Recent invoices{" "}
+              <span className="number-pill">{invoices.length}</span>
             </h2>
             <p>A clear picture of what’s coming in.</p>
           </div>
           <Link className="text-link" href="/invoices">
-            View all invoices <ArrowUpRight size={17} />
+            View all invoices <ArrowUpRight size={17} aria-hidden="true" />
           </Link>
         </div>
         <InvoiceTable />
@@ -94,7 +114,7 @@ export default function Dashboard() {
           <div className="panel-heading">
             <div>
               <h2>
-                <Send size={17} /> Upcoming follow-ups
+                <Send size={17} aria-hidden="true" /> Upcoming follow-ups
               </h2>
               <p>Your next gentle nudges, all in one place.</p>
             </div>
@@ -107,9 +127,18 @@ export default function Dashboard() {
         </section>
         <section className="balance-card">
           <div className="eyebrow">A HEALTHIER CASH FLOW</div>
-          <span className="decorative-star" aria-hidden="true">
-            ✳︎
-          </span>
+          <svg
+            className="decorative-star"
+            aria-hidden="true"
+            viewBox="0 0 100 100"
+            fill="none"
+          >
+            <path
+              d="M50 8v84M8 50h84M20 20l60 60M20 80l60-60"
+              stroke="currentColor"
+              strokeWidth="9"
+            />
+          </svg>
           <h2>
             More time for
             <br />
@@ -120,7 +149,7 @@ export default function Dashboard() {
             human.
           </p>
           <Link href="/clients">
-            Meet your clients <ArrowUpRight size={17} />
+            Meet your clients <ArrowUpRight size={17} aria-hidden="true" />
           </Link>
         </section>
       </div>
