@@ -1,0 +1,40 @@
+import type { Metadata } from "next";
+import { Sidebar } from "@/components/sidebar";
+import "./globals.css";
+export const metadata: Metadata = {
+  title: "SmartCollect Lite — Your cash flow, in focus",
+  description:
+    "A simple invoice dashboard for independent UK creative agencies.",
+};
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <html lang="en-GB">
+      <body>
+        <Sidebar />
+        <div className="app-shell">
+          <header className="topbar">
+            <span>Your workspace, at a glance</span>
+            <div>
+              <span className="demo-pill">
+                <span />
+                Demo workspace
+              </span>
+              <span className="top-avatar">JD</span>
+            </div>
+          </header>
+          <main>{children}</main>
+          <footer className="app-footer">
+            <span>Made for the work you love.</span>
+            <span>
+              SmartCollect Lite <span>© 2026</span>
+            </span>
+          </footer>
+        </div>
+      </body>
+    </html>
+  );
+}
