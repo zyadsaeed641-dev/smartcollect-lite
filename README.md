@@ -15,8 +15,8 @@ npm run dev
 
 ```sh
 npm run lint
-npm run build
 npm run typecheck
+npm run build
 npm start
 ```
 
@@ -29,3 +29,9 @@ Open the development server on port 3000. The dashboard includes derived invoice
 - `src/lib/data.ts`: typed mock invoices, GBP formatting and totals
 
 To check the empty state, search for a client that does not exist. Check navigation and invoice dialogs with a keyboard, and narrow the viewport to verify the mobile navigation and horizontally scrolling table.
+
+## Pull request checks
+
+GitHub Actions runs `npm ci`, lint, TypeScript checking and a production build on every pull request using Node.js 24. Type checking generates Next.js route types before running `tsc`, so it works before the first build. The workflow uses read-only repository permissions and cancels superseded runs for the same PR.
+
+Keyboard checks: use the first Tab stop to skip to the main content. Focus the invoice table and use the arrow keys to scroll its columns on narrow screens. Open invoice details, verify focus stays in the dialog, then press Escape and confirm focus returns to the invoice button. Search result counts are announced as filters change. At 320px width, controls stack and navigation wraps; at short desktop heights, the sidebar scrolls independently.

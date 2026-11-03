@@ -14,6 +14,9 @@ export default function RootLayout({
   return (
     <html lang="en-GB">
       <body>
+        <a className="skip-link" href="#main-content">
+          Skip to main content
+        </a>
         <Sidebar />
         <div className="app-shell">
           <header className="topbar">
@@ -26,7 +29,9 @@ export default function RootLayout({
               <span className="top-avatar">JD</span>
             </div>
           </header>
-          <main>{children}</main>
+          <main id="main-content" tabIndex={-1}>
+            {children}
+          </main>
           <footer className="app-footer">
             <span>Made for the work you love.</span>
             <span>

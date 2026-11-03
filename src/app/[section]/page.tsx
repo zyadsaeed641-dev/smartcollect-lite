@@ -60,6 +60,7 @@ export default async function Section({
       ) : section === "follow-ups" ? (
         <section className="panel">
           <EmptyState
+            headingLevel={2}
             title="No follow-ups scheduled"
             description="This demo uses manual follow-ups only. Automated emails are not connected."
           />
