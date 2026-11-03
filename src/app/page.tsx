@@ -108,7 +108,7 @@ export default function Dashboard() {
         <section className="balance-card">
           <div className="eyebrow">A HEALTHIER CASH FLOW</div>
           <span className="decorative-star" aria-hidden="true">
-            ✳
+            ✳︎
           </span>
           <h2>
             More time for

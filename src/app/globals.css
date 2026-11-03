@@ -1063,3 +1063,10 @@ td.overdue-date {
     font-size: 12px;
   }
 }
+/* Anchor visually hidden table labels within the horizontal scroll region. */
+.table-scroll { position: relative; }
+.decorative-star { font-family: Georgia, serif; }
+@media (max-width: 650px) {
+  .insight-banner > div { flex: 1 1 calc(100% - 60px); }
+  .insight-banner a { margin-left: 51px; }
+}
