@@ -1,0 +1,56 @@
+import { Inbox, ArrowUpRight } from "lucide-react";
+import { Invoice } from "@/lib/data";
+export function StatusBadge({ status }: { status: Invoice["status"] }) {
+  return (
+    <span className={`badge ${status.toLowerCase().replace(" ", "-")}`}>
+      <span />
+      {status}
+    </span>
+  );
+}
+export function EmptyState({
+  title,
+  description,
+}: {
+  title: string;
+  description: string;
+}) {
+  return (
+    <div className="empty-state">
+      <span className="empty-icon">
+        <Inbox size={23} />
+      </span>
+      <h3>{title}</h3>
+      <p>{description}</p>
+    </div>
+  );
+}
+export function StatCard({
+  label,
+  value,
+  detail,
+  tone,
+  icon: Icon,
+}: {
+  label: string;
+  value: string;
+  detail: string;
+  tone: string;
+  icon: typeof ArrowUpRight;
+}) {
+  return (
+    <article className="stat-card">
+      <div className="stat-top">
+        <span>{label}</span>
+        <span className={`stat-icon ${tone}`}>
+          <Icon size={18} />
+        </span>
+      </div>
+      <strong className="stat-value">{value}</strong>
+      <p>
+        <span className={`stat-dot ${tone}`} />
+        {detail}
+      </p>
+    </article>
+  );
+}
