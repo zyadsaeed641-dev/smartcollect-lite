@@ -1,0 +1,28 @@
+name: Database SQL syntax
+
+on:
+  pull_request:
+    paths:
+      - "supabase/**"
+      - "scripts/check_database_sql.py"
+      - "scripts/requirements-sql.txt"
+      - ".github/workflows/database-syntax.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  parse:
+    name: Parse SQL without applying migrations
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install pinned SQL parser
+        run: |
+          python3 -m venv "$RUNNER_TEMP/sql-venv"
+          "$RUNNER_TEMP/sql-venv/bin/python" -m pip install -r scripts/requirements-sql.txt
+      - name: Check proposed SQL syntax only
+        run: '"$RUNNER_TEMP/sql-venv/bin/python" scripts/check_database_sql.py'

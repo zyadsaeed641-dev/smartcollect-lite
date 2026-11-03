@@ -52,3 +52,7 @@ Playwright runs at desktop (1440px), mobile (390px), and narrow mobile (320px) w
 If browser downloads are unavailable but Chromium is already installed, use `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e`. CI installs and uses Playwright's pinned Chromium. Do not run a development server and a production build against the same `.next` output concurrently.
 
 The mock invoices in `src/lib/data.ts` remain the single source of truth. Stable `clientId` values group repeated invoices even when a client name changes and distinguish different clients sharing a display name. Client cards count every invoice and sum only unpaid balances. Dashboard summaries use invoice status, with `paidOn` and the fixed demo reporting date determining payments received this month.
+
+## Proposed database foundation
+
+The [Supabase schema and security guide](docs/database.md) documents proposed company-isolated tables, onboarding/membership RPCs, and 117 pgTAP security assertions. SQL files are in `supabase/migrations` and `supabase/tests/database`. Both migrations and all 117 assertions passed in a disposable local Supabase PostgreSQL 17 database; no remote project or frontend integration was involved. CI parses SQL without running migrations. The guide records exact validation results and explicit local-only application/test/cleanup commands; deployment still requires separate review.
