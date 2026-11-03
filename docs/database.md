@@ -1,6 +1,6 @@
 # Proposed Supabase database foundation
 
-This is a reviewable SQL proposal. No database has been connected, no migrations have been applied, and the frontend still uses `src/lib/data.ts`. There are no Supabase URLs, passwords, keys, authentication clients, payment integrations, or email senders in this change.
+This is a reviewable SQL proposal validated in a disposable local Supabase database. No remote Supabase project has been connected or modified, and the frontend still uses `src/lib/data.ts`. There are no committed Supabase URLs, passwords, keys, authentication clients, payment integrations, or email senders in this change.
 
 ## The model in plain language
 
@@ -111,18 +111,32 @@ The pinned PostgreSQL 17 parser checks SQL grammar, SQL/PL/pgSQL function bodies
 
 ### Database execution after explicit approval
 
-Use a **disposable local Supabase stack**, with Docker and Supabase CLI v2 installed. There is intentionally no linked cloud project or committed CLI configuration. From this checkout, only after approval to initialize/apply locally:
+Use a **disposable local Supabase stack**, with Docker and Supabase CLI v2 installed (validated with CLI **2.122.1**). There is no linked cloud project or committed CLI configuration. Ensure Docker points to the local daemon. From this checkout, after approval to initialize/apply locally:
+
+1. Run `supabase init` if `supabase/config.toml` is absent. If it already exists, reuse it only when it describes this disposable local stack.
+2. In the ignored `supabase/config.toml`, set `project_id = "smartcollect-lite-db-test"`, `[db].major_version = 17`, and `[api].schemas = ["public"]`. Never expose `private`. Keep generated credentials and CLI linkage out of commits; this test setup has no `supabase/.temp/project-ref`.
+3. Start/reset/test explicitly locally. This database-only profile skips long-running HTTP/UI services while the CLI still bootstraps the real Supabase service schemas, including Auth:
 
 ```sh
-supabase init
-# Review generated config.toml: use PostgreSQL 17, expose public only, not private.
-# Keep local CLI artifacts and credentials out of commits.
-supabase start
+set -e
+umask 077
+# Local CLI status can contain generated credentials; keep it in a private log.
+supabase start --exclude gotrue,realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > /tmp/smartcollect-local-start.log 2>&1
 supabase db reset --local --no-seed
-supabase test db supabase/tests/database/tenant_isolation.test.sql
+supabase test db --local supabase/tests/database/tenant_isolation.test.sql
 ```
 
-`start` may initialize/apply migrations when it creates the local database. `db reset --local --no-seed` explicitly destroys/recreates **local** database contents and applies the migration files in timestamp order. Use only a disposable stack. `test db` targets the local stack by default; never add `--linked` or a remote database URL. No `supabase login`, project linking, or remote `db push` is part of these steps. Do not paste local keys or passwords into chat, SQL, or Git.
+The managed environment used `DOCKER_HOST=unix:///var/run/docker.sock` to select its local daemon and `SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io` to use the CLI's supported Docker Hub mirror. Set those command-scoped variables when reproducing in the same environment. Keep inherited proxy settings and certificate verification enabled. Docker's `vfs` driver can require much more disk during image extraction than the final image sizes suggest; check free space first.
+
+`start` initializes/applies migrations when it creates the local database. `db reset --local --no-seed` explicitly destroys/recreates **local** database contents and applies the migration files in timestamp order. Use only a disposable stack. `test db --local` also fixes the target to local; never add `--linked`, `--project-ref`, or a remote database URL. No `supabase login`, project linking, or remote `db push` is part of these steps. Do not paste generated local keys, passwords, status output, or private startup logs into chat, SQL, or Git.
+
+After validation, dispose of only this test project's containers and data volumes:
+
+```sh
+supabase stop --project-id smartcollect-lite-db-test --no-backup
+```
+
+This leaves cached images and ignored local CLI configuration available for another fresh run. Do not use `stop --all` to clean up unrelated projects.
 
 The SQL test runs inside a transaction and ends in `ROLLBACK`, including its fictional `auth.users` fixtures. It plans **117 pgTAP assertions**. Require the exact planned count, all passing, no skipped checks, and a successful test-runner exit before approving rollout. A syntax-only success is insufficient evidence of tenant isolation.
 
@@ -132,4 +146,21 @@ After the local suite passes, review a schema/permission diff in an isolated sta
 
 ## Validation recorded for this change
 
-SQL and function-body parsing is performed without a database. The 117 pgTAP assertions are supplied but **not executed** because executing them requires applying the migrations first, which this task explicitly does not authorize automatically. Runtime tenant isolation remains a required pre-deployment check. The frontend and its data source are unchanged.
+Both migrations were applied successfully by `supabase start` and then by a fresh `supabase db reset --local --no-seed` against **smartcollect-lite-db-test**, using Supabase CLI **2.122.1**, PostgreSQL **17.11** (`supabase/postgres:17.11.0.006`), and the CLI's `supabase/pg_prove:3.36` runner. The local migration history recorded `20261103000100` and `20261103000200`.
+
+| Check | Result |
+| --- | --- |
+| Migration application and fresh local reset | Passed, exit 0 |
+| `supabase test db --local supabase/tests/database/tenant_isolation.test.sql` | **117/117 passed**, 1 file, 0 failures, 0 skipped, exit 0 |
+| SQL/function-body and embedded-test SQL parsing | Passed |
+| `npm run lint` | Passed, exit 0 |
+| `npm test` | **4/4 passed**, 0 skipped, exit 0 |
+| `npm run typecheck` | Passed, exit 0 |
+| `npm run build` | Passed, exit 0 |
+| `npm run test:e2e -- --workers=2` with installed Chromium | **33/33 passed**, 0 skipped, exit 0; desktop 1440px, mobile 390px and 320px |
+
+The pgTAP runner reported `Files=1, Tests=117` and `Result: PASS`. Cross-company reads/updates/inserts, self-enrollment, revocation, dual-company users and invalid cross-company foreign keys passed their explicit denial assertions. The local `anon` and `authenticated` roles were verified to have neither superuser nor `BYPASSRLS` privileges; all five application tables had RLS enabled. After the test transaction rolled back, the five application tables contained zero rows in total and the fictional Auth fixture users were absent.
+
+The disposable project's containers and data volumes were removed after validation; cached images and ignored local CLI configuration remain for another fresh run.
+
+No schema, permission or RLS correction was required. No test was disabled or weakened. The frontend and dependency files are unchanged, and no remote Supabase project was accessed. These are local database and application results; they do not claim a staging/production deployment or a GitHub Actions run.

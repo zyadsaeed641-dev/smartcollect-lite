@@ -55,4 +55,4 @@ The mock invoices in `src/lib/data.ts` remain the single source of truth. Stable
 
 ## Proposed database foundation
 
-The [Supabase schema and security guide](docs/database.md) documents proposed company-isolated tables, onboarding/membership RPCs, and 117 pgTAP security assertions. SQL files are in `supabase/migrations` and `supabase/tests/database`. They have not been applied or connected to the frontend. CI parses the SQL without running migrations; database application and RLS test execution require separate explicit approval for a disposable local/test database.
+The [Supabase schema and security guide](docs/database.md) documents proposed company-isolated tables, onboarding/membership RPCs, and 117 pgTAP security assertions. SQL files are in `supabase/migrations` and `supabase/tests/database`. Both migrations and all 117 assertions passed in a disposable local Supabase PostgreSQL 17 database; no remote project or frontend integration was involved. CI parses SQL without running migrations. The guide records exact validation results and explicit local-only application/test/cleanup commands; deployment still requires separate review.
