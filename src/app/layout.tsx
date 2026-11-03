@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import { Sidebar } from "@/components/sidebar";
 import "./globals.css";
 export const metadata: Metadata = {
-  title: "SmartCollect Lite — Your cash flow, in focus",
+  title: {
+    default: "SmartCollect Lite — Your cash flow, in focus",
+    template: "%s | SmartCollect Lite",
+  },
   description:
     "A simple invoice dashboard for independent UK creative agencies.",
 };

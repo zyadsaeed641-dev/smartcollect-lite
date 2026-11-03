@@ -1,7 +1,29 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { InvoiceTable } from "@/components/invoice-table";
 import { EmptyState } from "@/components/ui";
-import { invoices, money } from "@/lib/data";
+import { invoices, money, groupClients, invoiceCount } from "@/lib/data";
+const titles: Record<string, string> = {
+  invoices: "Your invoices",
+  "follow-ups": "Follow-ups",
+  clients: "Your clients",
+  settings: "Workspace settings",
+};
+const pageTitles: Record<string, string> = {
+  invoices: "Invoices — Search and payment status",
+  "follow-ups": "Follow-ups — Overdue invoice reminders",
+  clients: "Clients — Invoice counts and balances",
+  settings: "Settings — Studio workspace preferences",
+};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ section: string }>;
+}): Promise<Metadata> {
+  const { section } = await params;
+  if (!Object.hasOwn(pageTitles, section)) notFound();
+  return { title: pageTitles[section] };
+}
 export function generateStaticParams() {
   return ["invoices", "follow-ups", "clients", "settings"].map((section) => ({
     section,
@@ -13,13 +35,7 @@ export default async function Section({
   params: Promise<{ section: string }>;
 }) {
   const { section } = await params;
-  const titles: Record<string, string> = {
-    invoices: "Your invoices",
-    "follow-ups": "Follow-ups",
-    clients: "Your clients",
-    settings: "Workspace settings",
-  };
-  if (!titles[section]) notFound();
+  if (!Object.hasOwn(titles, section)) notFound();
   return (
     <>
       <div className="page-heading">
@@ -45,15 +61,18 @@ export default async function Section({
         </section>
       ) : section === "clients" ? (
         <div className="client-grid">
-          {invoices.map((i) => (
-            <article className="panel client-card" key={i.id}>
-              <span className={`client-avatar ${i.tone}`}>{i.initials}</span>
-              <h2>{i.client}</h2>
-              <p>{i.project}</p>
-              <strong>{money(i.amount)}</strong>
-              <small>
-                {i.status === "Paid" ? "Paid invoice" : "Open invoice"}
-              </small>
+          {groupClients(invoices).map((client) => (
+            <article className="panel client-card" key={client.id}>
+              <span
+                className={`client-avatar ${client.tone}`}
+                aria-hidden="true"
+              >
+                {client.initials}
+              </span>
+              <h2>{client.name}</h2>
+              <p>{invoiceCount(client.invoiceCount)}</p>
+              <strong>{money(client.outstandingBalance)}</strong>
+              <small>Outstanding balance</small>
             </article>
           ))}
         </div>
