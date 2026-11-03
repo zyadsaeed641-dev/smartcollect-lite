@@ -1,6 +1,10 @@
 # Proposed Supabase database foundation
 
-This is a reviewable SQL proposal validated in a disposable local Supabase database. No remote Supabase project has been connected or modified, and the frontend still uses `src/lib/data.ts`. There are no committed Supabase URLs, passwords, keys, authentication clients, payment integrations, or email senders in this change.
+This is a reviewable SQL proposal validated in a disposable local Supabase database. No remote Supabase project has been connected or modified, and the frontend still uses `src/lib/data.ts`. No database credentials are committed. Phase 5 adds application authentication separately; see [the Auth guide](authentication.md).
+
+## Cloud migration history
+
+The user reports that both versioned migrations below were already manually executed in the cloud project. Before any future automated deployment, an authorized operator must verify schema equivalence and reconcile migration history. **Do not replay these migrations remotely to fix missing history.** No remote migration or history repair was performed by the agent. The [Auth guide](authentication.md#important-manually-applied-cloud-migrations) documents this manual prerequisite.
 
 ## The model in plain language
 
@@ -19,13 +23,13 @@ erDiagram
 
 All five application tables have generated UUID primary keys. References use UUIDs, never display names or email addresses. Different clients can share a name or email. An optional external client reference is unique within a company, as is an invoice number. Number/reference whitespace variants are rejected.
 
-| Table | Purpose | Important relationships |
-| --- | --- | --- |
-| `companies` | Name, default currency, owner and timestamps | One `owner_user_id` references `auth.users.id` |
-| `company_memberships` | Which users can access a company | Unique `(company_id, user_id)`; users may join multiple companies |
-| `clients` | Client identity, billing email, optional external reference, archive timestamp | Belongs to one company |
-| `invoices` | Number, description, status, amounts, currency, issue/due/payment dates | `(company_id, client_id)` must reference a client in that same company |
-| `follow_up_history` | Channel, outcome, note, event time, recording time and actor | `(company_id, invoice_id)` must reference an invoice in that same company |
+| Table                 | Purpose                                                                        | Important relationships                                                   |
+| --------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| `companies`           | Name, default currency, owner and timestamps                                   | One `owner_user_id` references `auth.users.id`                            |
+| `company_memberships` | Which users can access a company                                               | Unique `(company_id, user_id)`; users may join multiple companies         |
+| `clients`             | Client identity, billing email, optional external reference, archive timestamp | Belongs to one company                                                    |
+| `invoices`            | Number, description, status, amounts, currency, issue/due/payment dates        | `(company_id, client_id)` must reference a client in that same company    |
+| `follow_up_history`   | Channel, outcome, note, event time, recording time and actor                   | `(company_id, invoice_id)` must reference an invoice in that same company |
 
 The database has no duplicate owner role to keep synchronized: a membership is an ordinary membership, and the owner is the user recorded on `companies`. There is one owner per company. Ownership transfer and company deletion are not exposed in this foundation.
 
@@ -57,16 +61,16 @@ Follow-up channels are `email`, `phone` and `manual`; outcomes are `logged`, `se
 
 RLS is enabled on every application table. Table grants also limit which columns and operations callers can use.
 
-| Operation | Unauthenticated (`anon`) | Company member | Company owner |
-| --- | --- | --- | --- |
-| Read a company's records and roster | Denied | Their memberships only | Their memberships only |
-| Create a new company | Denied | Through `create_company` | Through `create_company` |
-| Edit company name/default currency | Denied | Denied | Allowed |
-| Admit/remove registered users | Denied | Denied | Membership RPCs only |
-| Insert/edit clients and invoices | Denied | Allowed within their memberships | Same as member |
-| Append follow-up history | Denied | Allowed within their memberships | Same as member |
-| Rewrite/delete history or hard-delete business data | Denied | Denied | Denied through the API |
-| Change UUIDs, company IDs, owners, creator IDs or server timestamps | Denied | Denied | Denied through the API |
+| Operation                                                           | Unauthenticated (`anon`) | Company member                   | Company owner            |
+| ------------------------------------------------------------------- | ------------------------ | -------------------------------- | ------------------------ |
+| Read a company's records and roster                                 | Denied                   | Their memberships only           | Their memberships only   |
+| Create a new company                                                | Denied                   | Through `create_company`         | Through `create_company` |
+| Edit company name/default currency                                  | Denied                   | Denied                           | Allowed                  |
+| Admit/remove registered users                                       | Denied                   | Denied                           | Membership RPCs only     |
+| Insert/edit clients and invoices                                    | Denied                   | Allowed within their memberships | Same as member           |
+| Append follow-up history                                            | Denied                   | Allowed within their memberships | Same as member           |
+| Rewrite/delete history or hard-delete business data                 | Denied                   | Denied                           | Denied through the API   |
+| Change UUIDs, company IDs, owners, creator IDs or server timestamps | Denied                   | Denied                           | Denied through the API   |
 
 A user without a membership sees zero rows. Updates to another company's records affect zero rows. Unauthorized inserts raise a permission/RLS error. Forbidden operations, including deletes, have no grant. This distinction is covered by the tests; an empty update is not mistaken for a successful edit.
 
@@ -148,19 +152,19 @@ After the local suite passes, review a schema/permission diff in an isolated sta
 
 Both migrations were applied successfully by `supabase start` and then by a fresh `supabase db reset --local --no-seed` against **smartcollect-lite-db-test**, using Supabase CLI **2.122.1**, PostgreSQL **17.11** (`supabase/postgres:17.11.0.006`), and the CLI's `supabase/pg_prove:3.36` runner. The local migration history recorded `20261103000100` and `20261103000200`.
 
-| Check | Result |
-| --- | --- |
-| Migration application and fresh local reset | Passed, exit 0 |
-| `supabase test db --local supabase/tests/database/tenant_isolation.test.sql` | **117/117 passed**, 1 file, 0 failures, 0 skipped, exit 0 |
-| SQL/function-body and embedded-test SQL parsing | Passed |
-| `npm run lint` | Passed, exit 0 |
-| `npm test` | **4/4 passed**, 0 skipped, exit 0 |
-| `npm run typecheck` | Passed, exit 0 |
-| `npm run build` | Passed, exit 0 |
-| `npm run test:e2e -- --workers=2` with installed Chromium | **33/33 passed**, 0 skipped, exit 0; desktop 1440px, mobile 390px and 320px |
+| Check                                                                        | Result                                                                      |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Migration application and fresh local reset                                  | Passed, exit 0                                                              |
+| `supabase test db --local supabase/tests/database/tenant_isolation.test.sql` | **117/117 passed**, 1 file, 0 failures, 0 skipped, exit 0                   |
+| SQL/function-body and embedded-test SQL parsing                              | Passed                                                                      |
+| `npm run lint`                                                               | Passed, exit 0                                                              |
+| `npm test`                                                                   | **4/4 passed**, 0 skipped, exit 0                                           |
+| `npm run typecheck`                                                          | Passed, exit 0                                                              |
+| `npm run build`                                                              | Passed, exit 0                                                              |
+| `npm run test:e2e -- --workers=2` with installed Chromium                    | **33/33 passed**, 0 skipped, exit 0; desktop 1440px, mobile 390px and 320px |
 
 The pgTAP runner reported `Files=1, Tests=117` and `Result: PASS`. Cross-company reads/updates/inserts, self-enrollment, revocation, dual-company users and invalid cross-company foreign keys passed their explicit denial assertions. The local `anon` and `authenticated` roles were verified to have neither superuser nor `BYPASSRLS` privileges; all five application tables had RLS enabled. After the test transaction rolled back, the five application tables contained zero rows in total and the fictional Auth fixture users were absent.
 
 The disposable project's containers and data volumes were removed after validation; cached images and ignored local CLI configuration remain for another fresh run.
 
-No schema, permission or RLS correction was required. No test was disabled or weakened. The frontend and dependency files are unchanged, and no remote Supabase project was accessed. These are local database and application results; they do not claim a staging/production deployment or a GitHub Actions run.
+No schema, permission or RLS correction was required. No test was disabled or weakened. For that database-only validation, frontend and dependency files were unchanged and no remote Supabase project was accessed. Phase 5 adds Auth application code separately without changing the schema. These are local database and application results; they do not claim a staging/production deployment or a GitHub Actions run.

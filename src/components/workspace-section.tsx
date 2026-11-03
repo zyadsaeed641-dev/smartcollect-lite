@@ -1,5 +1,4 @@
-import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { requireWorkspace } from "@/lib/auth/context";
 import { InvoiceTable } from "@/components/invoice-table";
 import { EmptyState } from "@/components/ui";
 import { invoices, money, groupClients, invoiceCount } from "@/lib/data";
@@ -9,33 +8,15 @@ const titles: Record<string, string> = {
   clients: "Your clients",
   settings: "Workspace settings",
 };
-const pageTitles: Record<string, string> = {
+export const sectionPageTitles = {
   invoices: "Invoices — Search and payment status",
   "follow-ups": "Follow-ups — Overdue invoice reminders",
   clients: "Clients — Invoice counts and balances",
   settings: "Settings — Studio workspace preferences",
 };
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ section: string }>;
-}): Promise<Metadata> {
-  const { section } = await params;
-  if (!Object.hasOwn(pageTitles, section)) notFound();
-  return { title: pageTitles[section] };
-}
-export function generateStaticParams() {
-  return ["invoices", "follow-ups", "clients", "settings"].map((section) => ({
-    section,
-  }));
-}
-export default async function Section({
-  params,
-}: {
-  params: Promise<{ section: string }>;
-}) {
-  const { section } = await params;
-  if (!Object.hasOwn(titles, section)) notFound();
+export type SectionName = keyof typeof sectionPageTitles;
+export async function WorkspaceSection({ section }: { section: SectionName }) {
+  const { user, company } = await requireWorkspace();
   return (
     <>
       <div className="page-heading">
@@ -99,14 +80,14 @@ export default async function Section({
         </section>
       ) : (
         <section className="panel settings-panel">
-          <h2>Studio workspace</h2>
+          <h2>{company.name}</h2>
           <dl>
             <div>
-              <dt>Owner</dt>
-              <dd>Jamie Davis</dd>
+              <dt>Signed in as</dt>
+              <dd>{user.email}</dd>
             </div>
             <div>
-              <dt>Currency</dt>
+              <dt>Demo currency</dt>
               <dd>GBP (£)</dd>
             </div>
             <div>
@@ -115,7 +96,7 @@ export default async function Section({
             </div>
             <div>
               <dt>Integrations</dt>
-              <dd>No services connected</dd>
+              <dd>Account sign-in enabled · invoice data is fictional</dd>
             </div>
           </dl>
           <p>Settings are read-only in this demo.</p>

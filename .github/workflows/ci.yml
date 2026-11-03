@@ -14,7 +14,7 @@ jobs:
   checks:
     name: Lint, types, unit tests, build and accessibility
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     env:
       NEXT_TELEMETRY_DISABLED: 1
     steps:
@@ -33,8 +33,20 @@ jobs:
         run: npm run lint
       - name: Check TypeScript
         run: npm run typecheck
-      - name: Test invoice totals and client grouping
+      - name: Test invoice and auth validation
         run: npm test
+      - name: Start disposable local Supabase Auth
+        run: |
+          set -e
+          umask 077
+          node scripts/local-auth-diagnostics.mjs --preflight
+          npx supabase init
+          node scripts/configure-local-auth.mjs
+          if ! SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io npx supabase start --exclude realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > "$RUNNER_TEMP/supabase-start.log" 2>&1; then
+            node scripts/local-auth-diagnostics.mjs --startup-log "$RUNNER_TEMP/supabase-start.log"
+            exit 1
+          fi
+          node scripts/local-auth-env.mjs --github-env
       - name: Build production application
         run: npm run build
       - name: Install Chromium and system dependencies
@@ -47,6 +59,11 @@ jobs:
         with:
           name: playwright-results
           path: |
-            playwright-report/
-            test-results/
+            test-results/**/dashboard.png
+            test-results/**/invoices.png
           retention-days: 7
+      - name: Dispose local Auth stack
+        if: ${{ always() }}
+        run: |
+          umask 077
+          npx supabase stop --project-id smartcollect-lite-auth-test --no-backup > "$RUNNER_TEMP/supabase-stop.log" 2>&1

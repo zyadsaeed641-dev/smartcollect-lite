@@ -1,10 +1,10 @@
 # SmartCollect Lite
 
-A responsive invoice dashboard for small UK web design and marketing agencies. Built with Next.js App Router, TypeScript, Tailwind CSS 4 and ESLint. All data is fictional and denominated in GBP; no backend, payments, authentication or email service is connected.
+A responsive invoice workspace for small UK web design and marketing agencies. Built with Next.js App Router, TypeScript, Tailwind CSS 4 and Supabase Auth. Accounts and company memberships use Supabase; invoices remain fictional GBP demo data. No payment processing or automated follow-up emails are connected.
 
 ## Development
 
-Use Node.js 20.9+ (verified with Node.js 24) and npm.
+Use Node.js 24 and npm. Copy `.env.example` to the ignored `.env.local`, configure the project URL, publishable key and canonical site origin, and complete the [manual Supabase Auth setup](docs/authentication.md). No secret/service-role key is needed. Missing configuration leaves authentication unavailable and protected routes inaccessible.
 
 ```sh
 npm ci
@@ -38,21 +38,25 @@ Keyboard checks: use the first Tab stop to skip to the main content. Focus the i
 
 ## Automated tests
 
-Use Node.js 24 for the built-in TypeScript support used by the unit tests.
+Use Node.js 24 for the built-in TypeScript support used by the unit tests. Before browser tests, start the disposable local Auth stack and generate `.env.test.local` using the [local Auth testing procedure](docs/authentication.md#local-authentication-tests). Tests refuse hosted Supabase targets and authenticate through real local accounts; there is no production bypass.
 
 ```sh
-npm test                      # invoice totals, payment month and client-ID grouping
+npm test                      # data calculations and auth/config validation
 npx playwright install --with-deps chromium
-npm run build
-npm run test:e2e               # starts its own production server on port 3100
+node scripts/with-local-auth-env.mjs npm run build
+node scripts/with-local-auth-env.mjs npm run test:e2e # production server on port 3100
 ```
 
-Playwright runs at desktop (1440px), mobile (390px), and narrow mobile (320px) widths. It checks unique page titles, the app icon, layout overflow, readable text sizes, row headers, visible mobile amounts/statuses, filtering, keyboard dialog focus and restoration, client balances, and the branded 404. Axe-core scans every page plus empty search results and open dialogs for WCAG A/AA rules and best practices. Screenshots, failure traces and the HTML report are saved under ignored `test-results/` and `playwright-report/` directories and uploaded by CI. Automated scans supplement manual assistive-technology testing.
+Playwright runs at desktop (1440px), mobile (390px), and narrow mobile (320px) widths. It checks unique page titles, the app icon, layout overflow, readable text sizes, row headers, visible mobile amounts/statuses, filtering, keyboard dialog focus and restoration, client balances, and the branded 404. Axe-core scans every page plus empty search results and open dialogs for WCAG A/AA rules and best practices. Screenshots and the HTML report are saved under ignored `test-results/` and `playwright-report/` directories. Auth traces are disabled; CI uploads only dashboard/invoice screenshots. Automated scans supplement manual assistive-technology testing.
 
-If browser downloads are unavailable but Chromium is already installed, use `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e`. CI installs and uses Playwright's pinned Chromium. Do not run a development server and a production build against the same `.next` output concurrently.
+If browser downloads are unavailable but Chromium is already installed, use `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium node scripts/with-local-auth-env.mjs npm run test:e2e`. CI installs and uses Playwright's pinned Chromium. Do not run a development server and a production build against the same `.next` output concurrently.
 
 The mock invoices in `src/lib/data.ts` remain the single source of truth. Stable `clientId` values group repeated invoices even when a client name changes and distinguish different clients sharing a display name. Client cards count every invoice and sum only unpaid balances. Dashboard summaries use invoice status, with `paidOn` and the fixed demo reporting date determining payments received this month.
 
 ## Proposed database foundation
 
-The [Supabase schema and security guide](docs/database.md) documents proposed company-isolated tables, onboarding/membership RPCs, and 117 pgTAP security assertions. SQL files are in `supabase/migrations` and `supabase/tests/database`. Both migrations and all 117 assertions passed in a disposable local Supabase PostgreSQL 17 database; no remote project or frontend integration was involved. CI parses SQL without running migrations. The guide records exact validation results and explicit local-only application/test/cleanup commands; deployment still requires separate review.
+The [Supabase schema and security guide](docs/database.md) documents proposed company-isolated tables, onboarding/membership RPCs, and 117 pgTAP security assertions. SQL files are in `supabase/migrations` and `supabase/tests/database`. Both migrations and all 117 assertions passed in a disposable local Supabase PostgreSQL 17 database; no remote project was involved in that validation. CI parses SQL without running migrations. The guide records exact validation results and explicit local-only application/test/cleanup commands; deployment still requires separate review.
+
+## Authentication and cloud migration history
+
+See [Phase 5 authentication](docs/authentication.md) for routes, session verification, company onboarding, environment variables and manual Supabase settings. Both versioned SQL migrations were already manually executed in the cloud project, as reported by the user. **Reconcile verified migration history before any future automated cloud deployment; do not reapply the SQL to resolve the history mismatch.** This phase changes no database schema and executes no remote migrations.
