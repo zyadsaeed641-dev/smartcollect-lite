@@ -20,7 +20,15 @@ const navigation = [
   { label: "Clients", href: "/clients", icon: Users },
   { label: "Settings", href: "/settings", icon: Settings },
 ];
-export function Sidebar() {
+export function Sidebar({
+  companyName,
+  email,
+  owner,
+}: {
+  companyName: string;
+  email: string;
+  owner: boolean;
+}) {
   const path = usePathname();
   return (
     <aside className="sidebar">
@@ -35,8 +43,8 @@ export function Sidebar() {
           S<span>✳</span>
         </span>
         <div>
-          <strong>Studio workspace</strong>
-          <small>Agency account</small>
+          <strong>{companyName}</strong>
+          <small>Company workspace</small>
         </div>
         <ChevronDown size={15} aria-hidden="true" />
       </div>
@@ -73,10 +81,12 @@ export function Sidebar() {
           Workspace help
         </Link>
         <div className="profile">
-          <span className="avatar">JD</span>
+          <span className="avatar" aria-hidden="true">
+            {email.slice(0, 2).toUpperCase()}
+          </span>
           <div>
-            <strong>Jamie Davis</strong>
-            <small>Studio owner</small>
+            <strong>{email}</strong>
+            <small>{owner ? "Company owner" : "Company member"}</small>
           </div>
           <span className="online" aria-hidden="true" />
         </div>

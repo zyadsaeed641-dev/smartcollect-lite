@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { requireWorkspace } from "@/lib/auth/context";
 import Link from "next/link";
 import {
   ArrowUpRight,
@@ -26,17 +27,29 @@ export const metadata: Metadata = {
     absolute: "Dashboard — Invoice and cash flow overview | SmartCollect Lite",
   },
 };
-export default function Dashboard() {
+export default async function Dashboard({
+  searchParams,
+}: {
+  searchParams: Promise<{ welcome?: string }>;
+}) {
+  await requireWorkspace();
+  const { welcome } = await searchParams;
   const summary = invoiceSummary(invoices);
   return (
     <>
+      {welcome === "1" && (
+        <p role="status" className="form-message">
+          Your company workspace is ready. The invoices below are fictional demo
+          data.
+        </p>
+      )}
       <div className="page-heading">
         <div>
           <div className="eyebrow">A LITTLE CLARITY FOR YOUR DAY</div>
           <h1>
             Your cash flow, in focus<span>.</span>
           </h1>
-          <p>Welcome back, Jamie. Here’s how your agency is doing.</p>
+          <p>Welcome back. Here’s how your demo agency is doing.</p>
         </div>
         <div className="date-chip">
           <CalendarDays size={16} aria-hidden="true" />

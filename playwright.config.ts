@@ -1,4 +1,13 @@
 import { defineConfig } from "@playwright/test";
+const backend = process.env.NEXT_PUBLIC_SUPABASE_URL;
+if (
+  !backend ||
+  !["127.0.0.1", "localhost"].includes(new URL(backend).hostname)
+) {
+  throw new Error(
+    "E2E tests require local Auth settings; see docs/authentication.md. Hosted projects are never test targets.",
+  );
+}
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -9,7 +18,7 @@ export default defineConfig({
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
     baseURL: "http://127.0.0.1:3100",
-    trace: "retain-on-failure",
+    trace: "off", // Auth request bodies/cookies must not be saved in trace artifacts.
     screenshot: "only-on-failure",
     launchOptions: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
       ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH }
@@ -41,7 +50,7 @@ export default defineConfig({
   ],
   webServer: {
     command: "npm start -- --port 3100",
-    url: "http://127.0.0.1:3100",
+    url: "http://127.0.0.1:3100/login",
     reuseExistingServer: false,
     env: { NEXT_TELEMETRY_DISABLED: "1" },
   },

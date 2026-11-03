@@ -7,7 +7,7 @@ export const metadata: Metadata = {
 
 export default function NotFound() {
   return (
-    <section className="panel not-found-panel">
+    <main id="main-content" tabIndex={-1} className="panel not-found-panel">
       <div className="eyebrow">SMARTCOLLECT LITE · 404</div>
       <h1>
         A little off the page<span aria-hidden="true">.</span>
@@ -16,6 +16,6 @@ export default function NotFound() {
       <Link href="/" className="primary-button">
         Back to dashboard
       </Link>
-    </section>
+    </main>
   );
 }
