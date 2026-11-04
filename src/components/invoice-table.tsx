@@ -5,6 +5,7 @@ import { Search, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import type { Invoice, Client } from "@/lib/supabase/database";
 import { moneyMinor, collectionStatus, initials } from "@/lib/ledger";
+import { MarkPaidForm } from "./mark-paid-form";
 import { StatusBadge, EmptyState } from "./ui";
 export function InvoiceTable({
   items,
@@ -21,12 +22,12 @@ export function InvoiceTable({
       clients.find((c) => c.id === i.client_id)?.name ?? "Unavailable client",
     collection: collectionStatus(i, asOf),
   }));
+  const searchRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const openerRef = useRef<HTMLButtonElement>(null);
-  const [selectedInvoice, setSelectedInvoice] = useState<
-    (typeof invoices)[number] | null
-  >(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selectedInvoice = invoices.find((i) => i.id === selectedId) ?? null;
   const dialogId = useId();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("All statuses");
@@ -41,7 +42,9 @@ export function InvoiceTable({
   );
   function closeDialog() {
     dialogRef.current?.close();
-    openerRef.current?.focus();
+    setSelectedId(null);
+    if (openerRef.current?.isConnected) openerRef.current.focus();
+    else searchRef.current?.focus();
   }
   return (
     <>
@@ -49,6 +52,7 @@ export function InvoiceTable({
         <label className="search">
           <Search size={17} aria-hidden="true" />
           <input
+            ref={searchRef}
             aria-label="Search invoices"
             placeholder="Search invoices or clients…"
             value={query}
@@ -120,7 +124,7 @@ export function InvoiceTable({
                           onClick={(event) => {
                             openerRef.current = event.currentTarget;
                             // Render the description before the native dialog announces it.
-                            flushSync(() => setSelectedInvoice(i));
+                            flushSync(() => setSelectedId(i.id));
                             dialogRef.current?.showModal();
                             closeRef.current?.focus();
                           }}
@@ -177,7 +181,8 @@ export function InvoiceTable({
             !dialogRef.current?.open &&
             document.activeElement === document.body
           ) {
-            openerRef.current?.focus();
+            if (openerRef.current?.isConnected) openerRef.current.focus();
+            else searchRef.current?.focus();
           }
         }}
         onCancel={(event) => {
@@ -205,6 +210,10 @@ export function InvoiceTable({
           {selectedInvoice &&
             `${selectedInvoice.invoice_number} · ${selectedInvoice.client} — ${selectedInvoice.description}. ${moneyMinor(selectedInvoice.total_amount_minor, selectedInvoice.currency)} (${selectedInvoice.currency}), issued ${selectedInvoice.issued_on}, due ${selectedInvoice.due_on}. Lifecycle: ${selectedInvoice.status}. Collection status: ${selectedInvoice.collection}.`}
         </p>
+        {selectedInvoice &&
+          ["sent", "paid"].includes(selectedInvoice.status) && (
+            <MarkPaidForm key={selectedInvoice.id} invoice={selectedInvoice} />
+          )}
         {selectedInvoice && (
           <Link
             className="auth-link dialog-edit"

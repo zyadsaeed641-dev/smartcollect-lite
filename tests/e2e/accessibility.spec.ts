@@ -92,11 +92,20 @@ test("invoice dialog is accessible, traps both Tab directions and restores focus
     await expect(dialog).toBeVisible();
     await expect(dialog).toContainText(id);
     await expect(close).toBeFocused();
-    const edit = dialog.getByRole("link", { name: "Edit invoice" });
-    for (const key of ["Tab", "Shift+Tab"]) {
-      await page.keyboard.press(key);
-      await expect(edit).toBeFocused();
-      await page.keyboard.press(key);
+    const targets = dialog.locator(
+      "input:not(:disabled), button:not(:disabled), a[href]",
+    );
+    for (const direction of ["Tab", "Shift+Tab"]) {
+      await close.focus();
+      for (let step = 0; step < (await targets.count()); step++) {
+        await page.keyboard.press(direction);
+        const index =
+          direction === "Tab"
+            ? step
+            : ((await targets.count()) - 2 - step + (await targets.count())) %
+              (await targets.count());
+        await expect(targets.nth(index)).toBeFocused();
+      }
       await expect(close).toBeFocused();
     }
     await expectAccessible(page);

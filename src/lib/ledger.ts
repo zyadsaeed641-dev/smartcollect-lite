@@ -80,8 +80,7 @@ function date(value: string | null): value is string {
     new Date(value).toISOString().slice(0, 10) === value
   );
 }
-export function validateInvoice(form: FormData) {
-  const client_id = form.get("client_id");
+export function invoiceFields(form: FormData) {
   const invoice_number = text(form, "invoice_number", 100, true);
   const description = text(form, "description", 10000);
   const currency = text(form, "currency", 3, true);
@@ -92,7 +91,6 @@ export function validateInvoice(form: FormData) {
   const total_amount_minor =
     currency && amount ? parseAmount(amount, currency) : null;
   if (
-    !uuid(client_id) ||
     !invoice_number ||
     description === null ||
     !currency ||
@@ -104,7 +102,6 @@ export function validateInvoice(form: FormData) {
   )
     return null;
   return {
-    client_id,
     invoice_number,
     description,
     currency,
@@ -113,6 +110,59 @@ export function validateInvoice(form: FormData) {
     due_on,
     status: status as InvoiceStatus,
   };
+}
+export function validateInvoice(form: FormData) {
+  const fields = invoiceFields(form);
+  const client_id = form.get("client_id");
+  return fields && uuid(client_id) ? { ...fields, client_id } : null;
+}
+export function validateInvoiceCreation(form: FormData) {
+  const fields = invoiceFields(form);
+  const request_id = form.get("creation_request_id");
+  const mode = form.get("client_mode") ?? "existing";
+  const auto = form.get("auto_number");
+  if (
+    !fields ||
+    !uuid(request_id) ||
+    !["existing", "new"].includes(String(mode)) ||
+    !["true", "false"].includes(String(auto))
+  )
+    return null;
+  if (mode === "existing") {
+    const client_id = form.get("client_id");
+    return uuid(client_id)
+      ? {
+          request_id,
+          invoice: { ...fields, client_id },
+          new_client: null,
+          auto_number: auto === "true",
+        }
+      : null;
+  }
+  const clientForm = new FormData();
+  for (const key of ["name", "billing_email", "external_reference"]) {
+    const value = form.get("new_client_" + key);
+    if (typeof value !== "string") return null;
+    clientForm.set(key, value);
+  }
+  const new_client = validateClient(clientForm);
+  return new_client
+    ? {
+        request_id,
+        invoice: { ...fields, client_id: null },
+        new_client,
+        auto_number: auto === "true",
+      }
+    : null;
+}
+export function suggestInvoiceNumber(numbers: readonly string[]) {
+  let highest = BigInt(0);
+  for (const number of numbers) {
+    const match = /^INV-([0-9]+)$/.exec(number);
+    if (match && BigInt(match[1]) > highest) highest = BigInt(match[1]);
+  }
+  const next = (highest + BigInt(1)).toString().padStart(4, "0");
+  return next.length <= 96 ? "INV-" + next : "";
 }
 export type CollectionStatus =
   | "Draft"

@@ -3,6 +3,7 @@ export type FormState = {
   message?: string;
   retryAt?: number;
   terminal?: boolean;
+  savedInvoiceNumber?: string;
 };
 export const initialFormState: FormState = {};
 

@@ -1,3 +1,5 @@
+> For inline client creation, automatic numbering, Mark as Paid and the new additive migration, see [Issue #9](fast-invoice-creation.md). This guide records Phase 6 behavior and validation.
+
 # Phase 6: company clients and invoices
 
 Authenticated workspace pages now read the existing `clients` and `invoices` tables. No fictional data is loaded into the application. The legacy `src/lib/data.ts` is retained solely for its old unit regression tests; the browser accessibility suite inserts its fixtures into disposable local Supabase using authenticated users.
