@@ -1,6 +1,6 @@
 import { Inbox, ArrowUpRight } from "lucide-react";
-import { Invoice } from "@/lib/data";
-export function StatusBadge({ status }: { status: Invoice["status"] }) {
+import type { CollectionStatus } from "@/lib/ledger";
+export function StatusBadge({ status }: { status: CollectionStatus }) {
   return (
     <span className={`badge ${status.toLowerCase().replace(" ", "-")}`}>
       <span />

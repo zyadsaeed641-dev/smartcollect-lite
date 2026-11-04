@@ -1,0 +1,279 @@
+"use client";
+import {
+  useActionState,
+  useEffect,
+  useRef,
+  useId,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import Link from "next/link";
+import type { Client, Invoice } from "@/lib/supabase/database";
+import type { FormState } from "@/lib/auth/validation";
+import {
+  amountInput,
+  currencies,
+  lifecycleStatuses,
+  todayUTC,
+} from "@/lib/ledger";
+import { createClientRecord, saveInvoice } from "@/lib/workspace/actions";
+const subscribeToHydration = () => () => {};
+export function ManagementForm({
+  kind,
+  clients = [],
+  invoice,
+  defaultCurrency = "GBP",
+}: {
+  kind: "client" | "invoice";
+  clients?: Client[];
+  invoice?: Invoice;
+  defaultCurrency?: string;
+}) {
+  const ready = useSyncExternalStore(
+    subscribeToHydration,
+    () => true,
+    () => false,
+  );
+  const action =
+    kind === "client"
+      ? createClientRecord
+      : saveInvoice.bind(
+          null,
+          invoice?.id ?? null,
+          invoice?.updated_at ?? null,
+        );
+  // Controlled values survive React's automatic form reset on handled errors.
+  const [values, setValues] = useState<Record<string, string>>({
+    name: "",
+    billing_email: "",
+    external_reference: "",
+    invoice_number: invoice?.invoice_number ?? "",
+    client_id: invoice?.client_id ?? "",
+    amount: invoice
+      ? amountInput(invoice.total_amount_minor, invoice.currency)
+      : "",
+    currency:
+      invoice?.currency ??
+      (currencies.includes(defaultCurrency) ? defaultCurrency : "GBP"),
+    issued_on: invoice?.issued_on ?? todayUTC(),
+    due_on: invoice?.due_on ?? "",
+    status: invoice?.status ?? "draft",
+    description: invoice?.description ?? "",
+  });
+  const change =
+    (name: string) =>
+    (
+      event: React.ChangeEvent<
+        HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+      >,
+    ) => {
+      const value = event.target.value;
+      setValues((v) => ({ ...v, [name]: value }));
+    };
+  const [state, formAction, pending] = useActionState(action, {} as FormState);
+  const feedback = useRef<HTMLDivElement>(null);
+  const prefix = useId();
+  useEffect(() => {
+    if (state.error || state.message) feedback.current?.focus();
+  }, [state]);
+  const field = (
+    name: string,
+    label: string,
+    props: React.InputHTMLAttributes<HTMLInputElement> = {},
+  ) => (
+    <div className="form-field">
+      <label htmlFor={`${prefix}-${name}`}>{label}</label>
+      <input
+        id={`${prefix}-${name}`}
+        name={name}
+        {...props}
+        value={values[name]}
+        onChange={change(name)}
+      />
+    </div>
+  );
+  return (
+    <form
+      action={formAction}
+      className="management-form"
+      aria-busy={pending || !ready}
+      onReset={(event) => event.preventDefault()}
+    >
+      <fieldset disabled={!ready || pending || !!state.message}>
+        <legend className="sr-only">
+          {kind === "client" ? "Client information" : "Invoice information"}
+        </legend>
+        {kind === "client" ? (
+          <>
+            {field("name", "Client name", {
+              required: true,
+              maxLength: 200,
+              autoComplete: "organization",
+            })}
+            {field("billing_email", "Billing email (optional)", {
+              type: "email",
+              maxLength: 320,
+              autoComplete: "email",
+            })}
+            {field("external_reference", "Client reference (optional)", {
+              maxLength: 200,
+              "aria-describedby": `${prefix}-reference-help`,
+            })}
+            <p id={`${prefix}-reference-help`}>
+              Use a unique internal reference if you have one. Clients with the
+              same name remain separate records.
+            </p>
+          </>
+        ) : (
+          <>
+            {field("invoice_number", "Invoice number", {
+              required: true,
+              maxLength: 100,
+            })}
+            <div className="form-field">
+              <label htmlFor={`${prefix}-client`}>Client</label>
+              <select
+                id={`${prefix}-client`}
+                name="client_id"
+                value={values.client_id}
+                onChange={change("client_id")}
+                required
+              >
+                <option value="" disabled>
+                  Choose a client
+                </option>
+                {clients
+                  .filter((c) => !c.archived_at || c.id === invoice?.client_id)
+                  .map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                      {c.external_reference
+                        ? ` · ${c.external_reference}`
+                        : ` · ${c.id.slice(0, 8)}`}
+                      {c.archived_at ? " (archived)" : ""}
+                    </option>
+                  ))}
+              </select>
+            </div>
+            <div className="form-row">
+              {field("amount", "Amount", {
+                required: true,
+                inputMode: "decimal",
+                maxLength: 40,
+                "aria-describedby": `${prefix}-amount-help`,
+              })}
+              <div className="form-field">
+                <label htmlFor={`${prefix}-currency`}>Currency</label>
+                <select
+                  id={`${prefix}-currency`}
+                  name="currency"
+                  value={values.currency}
+                  onChange={change("currency")}
+                  required
+                >
+                  {[
+                    ...new Set([
+                      ...currencies,
+                      ...(invoice ? [invoice.currency] : []),
+                    ]),
+                  ]
+                    .sort()
+                    .map((c) => (
+                      <option key={c}>{c}</option>
+                    ))}
+                </select>
+              </div>
+            </div>
+            <p id={`${prefix}-amount-help`}>
+              Enter a positive amount using the currency’s precision: GBP 10.50,
+              JPY 10, or KWD 10.500. Currencies are never combined or converted.
+            </p>
+            <div className="form-row">
+              {field("issued_on", "Issue date", {
+                type: "date",
+                required: true,
+              })}
+              {field("due_on", "Due date", {
+                type: "date",
+                required: true,
+              })}
+            </div>
+            <div className="form-field">
+              <label htmlFor={`${prefix}-status`}>Lifecycle status</label>
+              <select
+                id={`${prefix}-status`}
+                name="status"
+                value={values.status}
+                onChange={change("status")}
+                required
+              >
+                {lifecycleStatuses.map((s) => (
+                  <option key={s} value={s}>
+                    {s[0].toUpperCase() + s.slice(1)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <p>
+              Draft and void invoices do not count towards outstanding balances.
+              Paid records the full amount as paid today, without processing a
+              payment. Changing a paid invoice to another status clears its paid
+              record. Void clears any recorded paid amount.
+            </p>
+            <div className="form-field">
+              <label htmlFor={`${prefix}-description`}>
+                Description (optional)
+              </label>
+              <textarea
+                id={`${prefix}-description`}
+                name="description"
+                maxLength={10000}
+                rows={3}
+                value={values.description}
+                onChange={change("description")}
+              />
+            </div>
+          </>
+        )}
+      </fieldset>
+      {state.error && (
+        <div ref={feedback} role="alert" tabIndex={-1} className="form-error">
+          {state.error}
+        </div>
+      )}
+      {state.message && (
+        <div
+          ref={feedback}
+          role="status"
+          tabIndex={-1}
+          className="form-message"
+        >
+          {state.message}
+        </div>
+      )}
+      <div className="form-actions">
+        <button
+          className="primary-button"
+          disabled={!ready || pending || !!state.message}
+        >
+          {pending
+            ? "Saving…"
+            : kind === "client"
+              ? "Create client"
+              : invoice
+                ? "Save invoice"
+                : "Create invoice"}
+        </button>
+        <Link
+          className="auth-link"
+          href={kind === "client" ? "/clients" : "/invoices"}
+        >
+          {state.message ? "Back to list" : "Cancel"}
+        </Link>
+      </div>
+      <span role="status" className="sr-only">
+        {!ready ? "Loading form…" : pending ? "Saving your changes." : ""}
+      </span>
+    </form>
+  );
+}

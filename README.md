@@ -1,6 +1,6 @@
 # SmartCollect Lite
 
-A responsive invoice workspace for small UK web design and marketing agencies. Built with Next.js App Router, TypeScript, Tailwind CSS 4 and Supabase Auth. Accounts and company memberships use Supabase; invoices remain fictional GBP demo data. No payment processing or automated follow-up emails are connected.
+A responsive invoice workspace for small UK web design and marketing agencies. Built with Next.js App Router, TypeScript, Tailwind CSS 4 and Supabase Auth. Accounts, company memberships, clients and invoices use authenticated Supabase data. No payment processing or automated follow-up emails are connected.
 
 ## Development
 
@@ -20,13 +20,15 @@ npm run build
 npm start
 ```
 
-Open the development server on port 3000. The dashboard includes derived invoice totals, working search and status filters, an invoice details dialog, and a filtered empty state. The sidebar links to invoice, follow-up, client and read-only settings pages. Follow-ups are informational; no messages are sent. The dashboard uses a fixed demo reporting date of 3 November 2026.
+Open the development server on port 3000. The dashboard includes derived invoice totals, working search and status filters, an invoice details dialog, and a filtered empty state. The sidebar links to invoice, follow-up, client and read-only settings pages. Follow-ups are informational; no messages are sent. Dashboard totals and client balances are grouped by currency, with UTC reporting dates. Create a client, then create or edit its invoices using the company-scoped forms. See [Phase 6 client and invoice management](docs/real-client-invoice-management.md) for accounting rules, security, validation and limitations.
 
 ## Structure
 
 - `src/app`: App Router pages, layout and responsive theme
 - `src/components`: sidebar, invoice table, status badge, summary card and empty state
-- `src/lib/data.ts`: typed mock invoices, GBP formatting and totals
+- `src/lib/workspace`: authenticated, company-scoped reads and server actions
+- `src/lib/ledger.ts`: exact currency formatting, validation, balances and totals
+- `src/lib/supabase/database.ts`: application types matching the existing schema
 
 To check the empty state, search for a client that does not exist. Check navigation and invoice dialogs with a keyboard, and narrow the viewport to verify the mobile navigation and horizontally scrolling table.
 
@@ -51,11 +53,11 @@ Playwright runs at desktop (1440px), mobile (390px), and narrow mobile (320px) w
 
 If browser downloads are unavailable but Chromium is already installed, use `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium node scripts/with-local-auth-env.mjs npm run test:e2e`. CI installs and uses Playwright's pinned Chromium. Do not run a development server and a production build against the same `.next` output concurrently.
 
-The mock invoices in `src/lib/data.ts` remain the single source of truth. Stable `clientId` values group repeated invoices even when a client name changes and distinguish different clients sharing a display name. Client cards count every invoice and sum only unpaid balances. Dashboard summaries use invoice status, with `paidOn` and the fixed demo reporting date determining payments received this month.
+Supabase is the application’s source of truth. Client UUIDs group invoice records even when names repeat. Sent invoices contribute their remaining balances; draft and void records are excluded. Paid-this-month summaries use paid timestamps. All currencies remain separate. The former mock module is used only by legacy regression tests and is not imported by workspace pages. Management browser tests cover persistence, lifecycle changes, exact amounts, validation feedback and cross-company isolation with ordinary authenticated local users.
 
 ## Proposed database foundation
 
-The [Supabase schema and security guide](docs/database.md) documents proposed company-isolated tables, onboarding/membership RPCs, and 117 pgTAP security assertions. SQL files are in `supabase/migrations` and `supabase/tests/database`. Both migrations and all 117 assertions passed in a disposable local Supabase PostgreSQL 17 database; no remote project was involved in that validation. CI parses SQL without running migrations. The guide records exact validation results and explicit local-only application/test/cleanup commands; deployment still requires separate review.
+The [Supabase schema and security guide](docs/database.md) documents proposed company-isolated tables, onboarding/membership RPCs, and 117 pgTAP security assertions. SQL files are in `supabase/migrations` and `supabase/tests/database`. Both migrations and all 117 assertions passed in a disposable local Supabase PostgreSQL 17 database; no remote project was involved in that validation. CI initializes only disposable local Supabase for browser tests; it never applies migrations remotely. The guide records exact validation results and explicit local-only application/test/cleanup commands; deployment still requires separate review.
 
 ## Authentication and cloud migration history
 

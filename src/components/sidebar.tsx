@@ -1,6 +1,5 @@
 "use client";
 import Link from "next/link";
-import { invoices } from "@/lib/data";
 import { usePathname } from "next/navigation";
 import {
   ArrowUpRight,
@@ -24,10 +23,12 @@ export function Sidebar({
   companyName,
   email,
   owner,
+  invoiceTotal,
 }: {
   companyName: string;
   email: string;
   owner: boolean;
+  invoiceTotal: number;
 }) {
   const path = usePathname();
   return (
@@ -54,13 +55,17 @@ export function Sidebar({
           <Link
             key={href}
             href={href}
-            aria-current={path === href ? "page" : undefined}
-            className={`nav-link ${path === href ? "active" : ""}`}
+            aria-current={
+              (href === "/" ? path === href : path.startsWith(href))
+                ? "page"
+                : undefined
+            }
+            className={`nav-link ${(href === "/" ? path === href : path.startsWith(href)) ? "active" : ""}`}
           >
             <Icon size={19} aria-hidden="true" />
             {label}
             {label === "Invoices" && (
-              <span className="nav-count">{invoices.length}</span>
+              <span className="nav-count">{invoiceTotal}</span>
             )}
           </Link>
         ))}

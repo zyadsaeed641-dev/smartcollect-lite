@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { requireWorkspace } from "@/lib/auth/context";
 import Link from "next/link";
 import {
   ArrowUpRight,
@@ -13,18 +12,18 @@ import {
 } from "lucide-react";
 import { StatCard, EmptyState } from "@/components/ui";
 import { InvoiceTable } from "@/components/invoice-table";
+import { workspaceData } from "@/lib/workspace/queries";
 import {
-  invoices,
-  money,
-  invoiceSummary,
+  currencySummaries,
+  moneyMinor,
   invoiceCount,
-  reportingDate,
-  reportingMonth,
-} from "@/lib/data";
+  todayUTC,
+  collectionStatus,
+} from "@/lib/ledger";
 
 export const metadata: Metadata = {
   description:
-    "Track outstanding balances, overdue invoices, and recent payments in your demo agency workspace.",
+    "Track outstanding balances, overdue invoices, and recent payments in your company workspace.",
   title: {
     absolute: "Dashboard — Invoice and cash flow overview | SmartCollect Lite",
   },
@@ -34,15 +33,27 @@ export default async function Dashboard({
 }: {
   searchParams: Promise<{ welcome?: string }>;
 }) {
-  await requireWorkspace();
+  const { company, invoices, clients } = await workspaceData();
+  const reportingDate = todayUTC();
+  const reportingMonth = new Intl.DateTimeFormat("en-GB", {
+    month: "long",
+    timeZone: "UTC",
+  }).format(new Date(reportingDate));
+  const summaries = currencySummaries(
+    invoices,
+    reportingDate,
+    company.default_currency,
+  );
+  const overdueCount = invoices.filter(
+    (i) => collectionStatus(i, reportingDate) === "Overdue",
+  ).length;
   const { welcome } = await searchParams;
-  const summary = invoiceSummary(invoices);
   return (
     <>
       {welcome === "1" && (
         <p role="status" className="form-message">
-          Your company workspace is ready. The invoices below are fictional demo
-          data.
+          Your company workspace is ready. Add a client and your first invoice
+          to get started.
         </p>
       )}
       <div className="page-heading">
@@ -51,9 +62,7 @@ export default async function Dashboard({
           <h1>
             Your cash flow, in focus<span>.</span>
           </h1>
-          <p>
-            Your demo agency’s balances, recent invoices, and next follow-ups.
-          </p>
+          <p>Your company’s balances, recent invoices, and next follow-ups.</p>
         </div>
         <div className="date-chip">
           <CalendarDays size={16} aria-hidden="true" />
@@ -65,36 +74,45 @@ export default async function Dashboard({
           }).format(new Date(reportingDate))}
         </div>
       </div>
-      <section className="stats" aria-label="Invoice summary">
-        <StatCard
-          label="Total outstanding"
-          value={money(summary.outstanding.amount)}
-          detail={`Across ${summary.outstanding.count} unpaid ${summary.outstanding.count === 1 ? "invoice" : "invoices"}`}
-          tone="green"
-          icon={Wallet}
-        />
-        <StatCard
-          label="Overdue"
-          value={money(summary.overdue.amount)}
-          detail={`${invoiceCount(summary.overdue.count)} ${summary.overdue.count === 1 ? "needs" : "need"} a nudge`}
-          tone="red"
-          icon={Clock3}
-        />
-        <StatCard
-          label="Due soon"
-          value={money(summary.dueSoon.amount)}
-          detail={`${invoiceCount(summary.dueSoon.count)} due soon`}
-          tone="amber"
-          icon={CalendarDays}
-        />
-        <StatCard
-          label="Paid this month"
-          value={money(summary.paidThisMonth.amount)}
-          detail={`${invoiceCount(summary.paidThisMonth.count)} paid in ${reportingMonth}`}
-          tone="green"
-          icon={CircleCheck}
-        />
-      </section>
+      {summaries.map((summary) => (
+        <section
+          key={summary.currency}
+          className="currency-summary"
+          aria-label={`Invoice summary ${summary.currency}`}
+        >
+          <h2 className="currency-heading">{summary.currency}</h2>
+          <div className="stats">
+            <StatCard
+              label="Total outstanding"
+              value={moneyMinor(summary.outstanding.amount, summary.currency)}
+              detail={`Across ${summary.outstanding.count} unpaid ${summary.outstanding.count === 1 ? "invoice" : "invoices"}`}
+              tone="green"
+              icon={Wallet}
+            />
+            <StatCard
+              label="Overdue"
+              value={moneyMinor(summary.overdue.amount, summary.currency)}
+              detail={`${invoiceCount(summary.overdue.count)} ${summary.overdue.count === 1 ? "needs" : "need"} a nudge`}
+              tone="red"
+              icon={Clock3}
+            />
+            <StatCard
+              label="Due soon"
+              value={moneyMinor(summary.dueSoon.amount, summary.currency)}
+              detail={`${invoiceCount(summary.dueSoon.count)} due soon`}
+              tone="amber"
+              icon={CalendarDays}
+            />
+            <StatCard
+              label="Paid this month"
+              value={moneyMinor(summary.paidThisMonth.amount, summary.currency)}
+              detail={`${invoiceCount(summary.paidThisMonth.count)} paid in ${reportingMonth}`}
+              tone="green"
+              icon={CircleCheck}
+            />
+          </div>
+        </section>
+      ))}
       <section className="insight-banner">
         <span className="insight-icon">
           <Sparkles size={22} aria-hidden="true" />
@@ -102,15 +120,23 @@ export default async function Dashboard({
         <div>
           <strong>Good work deserves to get paid.</strong>
           <p>
-            You have {summary.overdue.count} overdue{" "}
-            {summary.overdue.count === 1 ? "invoice" : "invoices"}. A friendly
-            follow-up could make all the difference.
+            You have {overdueCount} overdue{" "}
+            {overdueCount === 1 ? "invoice" : "invoices"}. A friendly follow-up
+            could make all the difference.
           </p>
         </div>
         <Link href="/follow-ups">
           Review follow-ups <ArrowRight size={17} aria-hidden="true" />
         </Link>
       </section>
+      <div className="workspace-actions">
+        <Link className="primary-button" href="/invoices/new">
+          Create invoice
+        </Link>
+        <Link className="auth-link" href="/clients/new">
+          Create client
+        </Link>
+      </div>
       <section className="panel invoices-panel">
         <div className="panel-heading">
           <div>
@@ -124,7 +150,7 @@ export default async function Dashboard({
             View all invoices <ArrowUpRight size={17} aria-hidden="true" />
           </Link>
         </div>
-        <InvoiceTable />
+        <InvoiceTable items={invoices} clients={clients} asOf={reportingDate} />
       </section>
       <div className="bottom-grid">
         <section className="panel followup-panel">
@@ -170,9 +196,9 @@ export default async function Dashboard({
           </Link>
         </section>
       </div>
-      <p className="mock-note">
-        Fictional data for a quieter kind of demo. No payments or emails are
-        sent.
+      <p className="workspace-note">
+        Your company’s invoice records. Paid statuses are recorded manually; no
+        payments or emails are sent.
       </p>
     </>
   );

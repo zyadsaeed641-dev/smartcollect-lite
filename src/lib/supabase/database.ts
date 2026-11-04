@@ -1,6 +1,10 @@
-// The read/RPC surface used by Phase 5, matching the existing SQL migrations.
-// No service-role client and no invoice database integration are introduced.
-type Table<Row> = { Row: Row; Insert: never; Update: never; Relationships: [] };
+// Application types mirror the existing migrations; writes omit immutable audit fields.
+type Table<Row, Insert = never, Update = never> = {
+  Row: Row;
+  Insert: Insert;
+  Update: Update;
+  Relationships: [];
+};
 export type Company = {
   id: string;
   name: string;
@@ -9,6 +13,52 @@ export type Company = {
   created_at: string;
   updated_at: string;
 };
+export type Client = {
+  id: string;
+  company_id: string;
+  name: string;
+  billing_email: string | null;
+  external_reference: string | null;
+  archived_at: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+};
+export type InvoiceStatus = "draft" | "sent" | "paid" | "void";
+export type Invoice = {
+  id: string;
+  company_id: string;
+  client_id: string;
+  invoice_number: string;
+  description: string;
+  status: InvoiceStatus;
+  currency: string;
+  total_amount_minor: number;
+  paid_amount_minor: number;
+  issued_on: string;
+  due_on: string;
+  paid_at: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+};
+export type ClientInput = Pick<
+  Client,
+  "name" | "billing_email" | "external_reference"
+>;
+export type InvoiceInput = Pick<
+  Invoice,
+  | "client_id"
+  | "invoice_number"
+  | "description"
+  | "status"
+  | "currency"
+  | "total_amount_minor"
+  | "paid_amount_minor"
+  | "issued_on"
+  | "due_on"
+  | "paid_at"
+>;
 export type Database = {
   public: {
     Tables: {
@@ -19,6 +69,12 @@ export type Database = {
         user_id: string;
         created_at: string;
       }>;
+      clients: Table<Client, ClientInput & { company_id: string }, ClientInput>;
+      invoices: Table<
+        Invoice,
+        InvoiceInput & { company_id: string },
+        InvoiceInput
+      >;
     };
     Views: Record<string, never>;
     Functions: {
@@ -27,7 +83,7 @@ export type Database = {
         Returns: string;
       };
     };
-    Enums: Record<string, never>;
+    Enums: { invoice_status: InvoiceStatus };
     CompositeTypes: Record<string, never>;
   };
 };

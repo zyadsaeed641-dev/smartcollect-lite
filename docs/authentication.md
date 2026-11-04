@@ -1,3 +1,5 @@
+> Phase 5 implementation and validation record. For the current real client/invoice workspace, see [Phase 6](real-client-invoice-management.md). The environment and manual Auth configuration below still apply.
+
 # Phase 5: Authentication and company onboarding
 
 The application now uses Supabase Auth through `@supabase/ssr` and the Next.js App Router. The existing dashboard layout, invoice calculations, search, dialogs and GBP mock invoice data remain in place. Company identity and membership are real; invoice/client/follow-up screens still show fictional data from `src/lib/data.ts` and do not read those database tables.

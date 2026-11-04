@@ -18,11 +18,13 @@ test("Dashboard is accessible and shows derived invoice totals", async ({
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
     "Your cash flow, in focus",
   );
-  const summary = page.getByRole("region", { name: "Invoice summary" });
+  const summary = page.getByRole("region", { name: "Invoice summary GBP" });
   await expect(summary).toContainText("£9,450");
   await expect(summary).toContainText("Across 5 unpaid invoices");
   await expect(summary).toContainText("£3,250");
-  await expect(summary).toContainText("1 invoice paid in November");
+  await expect(summary).toContainText(
+    `1 invoice paid in ${new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "UTC" }).format(new Date())}`,
+  );
   await page.keyboard.press("Tab");
   await expect(
     page.getByRole("link", { name: "Skip to main content" }),
@@ -90,7 +92,10 @@ test("invoice dialog is accessible, traps both Tab directions and restores focus
     await expect(dialog).toBeVisible();
     await expect(dialog).toContainText(id);
     await expect(close).toBeFocused();
-    for (const key of ["Tab", "Tab", "Shift+Tab", "Shift+Tab"]) {
+    const edit = dialog.getByRole("link", { name: "Edit invoice" });
+    for (const key of ["Tab", "Shift+Tab"]) {
+      await page.keyboard.press(key);
+      await expect(edit).toBeFocused();
       await page.keyboard.press(key);
       await expect(close).toBeFocused();
     }
@@ -116,7 +121,7 @@ test("invoice table keeps amount and status visible on phones with row headers",
   const width = page.viewportSize()!.width;
   if (width <= 650) {
     await expect(
-      page.getByRole("columnheader", { name: "Project", exact: true }),
+      page.getByRole("columnheader", { name: "Description", exact: true }),
     ).toHaveCount(0);
     for (const cell of await page
       .locator("td.amount, td.status-cell, thead .amount, thead .status-cell")
@@ -131,7 +136,7 @@ test("invoice table keeps amount and status visible on phones with row headers",
     }
   } else {
     await expect(
-      page.getByRole("columnheader", { name: "Project", exact: true }),
+      page.getByRole("columnheader", { name: "Description", exact: true }),
     ).toBeVisible();
   }
   expect(
