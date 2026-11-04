@@ -26,6 +26,8 @@ export type Client = {
 };
 export type InvoiceStatus = "draft" | "sent" | "paid" | "void";
 export type Invoice = {
+  creation_request_id: string | null;
+  creation_request_fingerprint: string | null;
   id: string;
   company_id: string;
   client_id: string;

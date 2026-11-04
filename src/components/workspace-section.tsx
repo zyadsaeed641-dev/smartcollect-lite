@@ -10,6 +10,7 @@ import {
   collectionStatus,
   todayUTC,
 } from "@/lib/ledger";
+import { visibleClientReference } from "@/lib/csv-import";
 const titles: Record<string, string> = {
   invoices: "Your invoices",
   "follow-ups": "Follow-ups",
@@ -51,9 +52,14 @@ export async function WorkspaceSection({ section }: { section: SectionName }) {
             Create client
           </Link>
         ) : section === "invoices" ? (
-          <Link className="primary-button" href="/invoices/new">
-            Create invoice
-          </Link>
+          <div className="csv-page-actions">
+            <Link className="logout-button" href="/invoices/import">
+              Import CSV
+            </Link>
+            <Link className="primary-button" href="/invoices/new">
+              Create invoice
+            </Link>
+          </div>
         ) : (
           <span className="subtle-pill">Company data</span>
         )}
@@ -93,7 +99,7 @@ export async function WorkspaceSection({ section }: { section: SectionName }) {
                 {client.billing_email && (
                   <p className="client-contact">{client.billing_email}</p>
                 )}
-                {client.external_reference && (
+                {visibleClientReference(client.external_reference) && (
                   <p>Reference: {client.external_reference}</p>
                 )}
                 {client.archived_at && <p>Archived client</p>}

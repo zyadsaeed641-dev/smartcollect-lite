@@ -1,0 +1,3 @@
+Client,Invoice Number,Amount,Currency,Issue Date,Due Date,Status,Email,Description
+Example Client,EXAMPLE-001,100.00,GBP,2026-11-01,2026-11-30,Draft,billing@example.invalid,Replace this example with your own invoice
+Example Client,EXAMPLE-002,250.00,GBP,2026-11-01,2026-11-30,Draft,billing@example.invalid,Another invoice for the same client

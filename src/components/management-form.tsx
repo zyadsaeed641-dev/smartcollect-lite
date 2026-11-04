@@ -16,6 +16,7 @@ import {
   lifecycleStatuses,
   todayUTC,
 } from "@/lib/ledger";
+import { visibleClientReference } from "@/lib/csv-import";
 import { createClientRecord, saveInvoice } from "@/lib/workspace/actions";
 const subscribeToHydration = () => () => {};
 export function ManagementForm({
@@ -262,7 +263,7 @@ export function ManagementForm({
                     {options.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.name}
-                        {c.external_reference
+                        {visibleClientReference(c.external_reference)
                           ? ` · ${c.external_reference}`
                           : ` · ${c.id.slice(0, 8)}`}
                         {c.archived_at ? " (archived)" : ""}

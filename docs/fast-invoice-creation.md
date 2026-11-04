@@ -1,3 +1,5 @@
+> Current rollout note: the owner reports the PR #10 migration is already manually applied in the hosted project. Do not reapply it. The [CSV import feature](csv-import.md) requires no new migration; the deployment notes below record the original PR #10 delivery.
+
 # Issue #9: fast invoice creation and payment marking
 
 Create Invoice now works for a company with no clients. Choose **Create a new client** and enter the name (email/reference are optional), or **Use existing client** and search by name, email or reference before selecting. Duplicate names are distinguished by reference or UUID label; selected values are stable client UUIDs. Switching modes or cancelling creates no records. Both new records save only when the invoice is submitted.

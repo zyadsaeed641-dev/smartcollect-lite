@@ -1,117 +1,387 @@
 "use server";
-
+import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { requireWorkspace } from "@/lib/auth/context";
 import { createClient } from "@/lib/supabase/server";
-import { validateInvoiceCreation } from "@/lib/ledger";
-
-export type ImportRow = {
-  requestId: string;
-  client: string;
-  invoice: string;
-  amount: string;
-  currency: string;
-  issued: string;
-  due: string;
-  status: string;
-  email?: string;
-  description?: string;
+import { uuid, validateInvoiceCreation } from "@/lib/ledger";
+import {
+  buildPreview,
+  parseCsv,
+  checkMapping,
+  creationForm,
+  inputErrors,
+  identityKey,
+  normalizeName,
+  normalizeEmail,
+  CSV_MAX_BYTES,
+  IMPORT_BATCH_SIZE,
+  IMPORT_BATCH_MAX_BYTES,
+  CsvError,
+  type Mapping,
+  type ClientOption,
+  type PlannedRow,
+  type ImportPreview,
+  type ImportResponse,
+  type RowResult,
+  fields,
+} from "@/lib/csv-import";
+type KnownInvoice = {
+  id: string;
+  client_id: string;
+  invoice_number: string;
+  creation_request_id: string | null;
 };
-export type ImportResult = { index: number; ok: boolean; message: string };
-export type ImportResponse = { results: ImportResult[]; error?: string };
-
-// Server-only enforcement: a preview does not grant permission to write.
-export async function importInvoiceRows(rows: ImportRow[]): Promise<ImportResponse> {
+async function companyRecords(
+  db: Awaited<ReturnType<typeof createClient>>,
+  company: string,
+) {
+  const clients: ClientOption[] = [];
+  const invoices: KnownInvoice[] = [];
+  for (let offset = 0; ; offset += 500) {
+    const r = await db
+      .from("clients")
+      .select("id,name,billing_email,external_reference,archived_at")
+      .eq("company_id", company)
+      .order("id")
+      .range(offset, offset + 499);
+    if (r.error) throw new Error("lookup");
+    clients.push(...r.data);
+    if (r.data.length < 500) break;
+  }
+  for (let offset = 0; ; offset += 500) {
+    const r = await db
+      .from("invoices")
+      .select("id,client_id,invoice_number,creation_request_id")
+      .eq("company_id", company)
+      .order("id")
+      .range(offset, offset + 499);
+    if (r.error) throw new Error("lookup");
+    invoices.push(...r.data);
+    if (r.data.length < 500) break;
+  }
+  return { clients, invoices };
+}
+export async function previewCsvImport(
+  csv: string,
+  mapping: Mapping,
+  resolutions: Record<string, string> = {},
+): Promise<{ preview?: ImportPreview; error?: string }> {
   const { company } = await requireWorkspace();
-  if (!Array.isArray(rows) || rows.length < 1 || rows.length > 50)
-    return { results: [], error: "Choose between 1 and 50 invoices per import." };
-  if (JSON.stringify(rows).length > 70000)
-    return { results: [], error: "This import is too large. Try a smaller CSV." };
-
-  const validated = rows.map((row) => {
-    if (!row || typeof row !== "object") return null;
-    const properties = ["requestId", "client", "invoice", "amount", "currency", "issued", "due", "status", "email", "description"] as const;
-    if (properties.some((key) => row[key] !== undefined && typeof row[key] !== "string"))
-      return null;
-    if (!row.client?.trim() || [...row.client.trim()].length > 200 || (row.email?.length ?? 0) > 320)
-      return null;
-    const form = new FormData();
-    form.set("creation_request_id", row.requestId ?? "");
-    form.set("invoice_number", row.invoice ?? "");
-    form.set("amount", row.amount ?? "");
-    form.set("currency", row.currency ?? "");
-    form.set("issued_on", row.issued ?? "");
-    form.set("due_on", row.due ?? "");
-    form.set("status", row.status ?? "");
-    form.set("description", row.description ?? "");
-    form.set("auto_number", "false");
-    form.set("client_mode", "new");
-    form.set("new_client_name", row.client);
-    form.set("new_client_billing_email", row.email ?? "");
-    form.set("new_client_external_reference", "");
-    return { form, creation: validateInvoiceCreation(form), name: row.client.trim(), email: row.email?.trim() ?? "" };
+  try {
+    if (
+      typeof csv !== "string" ||
+      new TextEncoder().encode(csv).length > CSV_MAX_BYTES
+    )
+      return { error: "Choose a CSV smaller than 256 KB." };
+    if (
+      !resolutions ||
+      typeof resolutions !== "object" ||
+      Array.isArray(resolutions) ||
+      Object.keys(resolutions).length > 200 ||
+      Object.values(resolutions).some(
+        (v) => typeof v !== "string" || v.length > 80,
+      ) ||
+      JSON.stringify(resolutions).length > 150000
+    )
+      return { error: "Review the client choices and try again." };
+    const doc = parseCsv(csv);
+    const mappingError = checkMapping(mapping, doc.headers.length);
+    if (mappingError) return { error: mappingError };
+    const db = await createClient();
+    const records = await companyRecords(db, company.id);
+    return {
+      preview: buildPreview(
+        doc,
+        mapping,
+        records.clients,
+        records.invoices.map((i) => i.invoice_number),
+        company.id,
+        resolutions,
+      ),
+    };
+  } catch (error) {
+    return {
+      error:
+        error instanceof CsvError
+          ? error.message
+          : "We couldn’t check your company records. Nothing was saved. Please try again.",
+    };
+  }
+}
+function validBatch(rows: unknown): rows is PlannedRow[] {
+  if (!Array.isArray(rows) || !rows.length || rows.length > IMPORT_BATCH_SIZE)
+    return false;
+  try {
+    if (
+      new TextEncoder().encode(JSON.stringify(rows)).length >
+      IMPORT_BATCH_MAX_BYTES
+    )
+      return false;
+  } catch {
+    return false;
+  }
+  const ids = new Set<string>();
+  const lines = new Set<number>();
+  return rows.every((row) => {
+    if (
+      !row ||
+      typeof row !== "object" ||
+      !uuid(row.requestId) ||
+      ids.has(row.requestId) ||
+      !Number.isInteger(row.line) ||
+      lines.has(row.line) ||
+      row.line < 2 ||
+      row.line > CSV_MAX_BYTES ||
+      !row.input ||
+      typeof row.input !== "object" ||
+      fields.some(
+        (f) =>
+          typeof row.input[f] !== "string" ||
+          row.input[f].length > 10000 ||
+          /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\uFFFD]/.test(
+            row.input[f],
+          ),
+      )
+    )
+      return false;
+    ids.add(row.requestId);
+    lines.add(row.line);
+    if (inputErrors(row.input).length) return false;
+    const c = row.client;
+    if (!c || typeof c !== "object") return false;
+    return c.kind === "existing"
+      ? uuid(c.id) && typeof c.reviewed === "boolean"
+      : c.kind === "new"
+        ? typeof c.separate === "boolean"
+        : c.kind === "from-row"
+          ? uuid(c.leader) && c.leader !== row.requestId
+          : false;
   });
-  if (validated.some((x) => !x?.creation))
-    return { results: [], error: "Some rows are invalid. Review the preview and correct the CSV before importing." };
-
+}
+export async function importInvoiceRows(
+  companyId: string,
+  rows: PlannedRow[],
+): Promise<ImportResponse> {
+  const { company } = await requireWorkspace();
+  if (companyId !== company.id)
+    return {
+      results: [],
+      error:
+        "Your active company changed. Review this import again before saving.",
+    };
+  if (!validBatch(rows))
+    return {
+      results: [],
+      error:
+        "This import batch is invalid or too large. Review the CSV again; nothing in this batch was saved.",
+    };
   const db = await createClient({ writable: true });
-  const { data: clients, error: clientError } = await db.from("clients")
-    .select("id,name,billing_email,archived_at").eq("company_id", company.id);
-  const { data: invoices, error: invoiceError } = await db.from("invoices")
-    .select("invoice_number").eq("company_id", company.id);
-  if (clientError || invoiceError || !clients || !invoices)
-    return { results: [], error: "Could not check existing clients and invoice numbers. Nothing was imported." };
-  const knownClients = [...clients];
-  const knownNumbers = new Set(invoices.map((x) => x.invoice_number.toLowerCase()));
-  const results: ImportResult[] = [];
-
-  for (let index = 0; index < rows.length; index++) {
-    const item = validated[index]!;
-    const creation = item.creation!;
-    const numberKey = creation.invoice.invoice_number.toLowerCase();
-    if (knownNumbers.has(numberKey)) {
-      results.push({ index, ok: false, message: "Invoice number already exists. Skipped to avoid a duplicate." });
+  let records: Awaited<ReturnType<typeof companyRecords>>;
+  try {
+    records = await companyRecords(db, company.id);
+  } catch {
+    return {
+      results: [],
+      error:
+        "Could not check your company records. This batch was not attempted; retry safely.",
+    };
+  }
+  const results: RowResult[] = [];
+  for (const row of rows) {
+    const result = (outcome: RowResult["outcome"], message: string) =>
+      results.push({ line: row.line, outcome, message });
+    const replay = records.invoices.find(
+      (i) => i.creation_request_id === row.requestId,
+    );
+    if (
+      !replay &&
+      records.invoices.some((i) => i.invoice_number === row.input.invoice)
+    ) {
+      result(
+        "duplicate",
+        "Invoice number already exists. Skipped without changing it.",
+      );
       continue;
     }
-    const clientMatches = knownClients.filter((c) => c.name.trim().toLowerCase() === item.name.toLowerCase());
-    const compatible = clientMatches.filter((c) =>
-      !c.archived_at && (!item.email || (c.billing_email ?? "").toLowerCase() === item.email.toLowerCase()));
-    if (clientMatches.length > 1 || (clientMatches.length === 1 && !compatible.length)) {
-      results.push({ index, ok: false, message: "Client name is ambiguous or the email differs. Review this client manually." });
-      continue;
-    }
-    const match = compatible[0];
-    const payload = match
-      ? { ...creation.invoice, client_id: match.id }
-      : creation.invoice;
-    const { data, error } = await db.rpc("create_invoice_with_client", {
-      p_request_id: creation.request_id,
-      p_invoice: payload,
-      p_new_client: match ? null : creation.new_client,
-      p_auto_number: false,
-    });
-    if (error || !data?.[0]) {
-      results.push({ index, ok: false, message: error?.code === "23505" ? "Duplicate invoice number." : "Could not import this row. Check its details before retrying." });
-      continue;
-    }
-    knownNumbers.add(numberKey);
-    if (!match) {
-      const { data: created } = await db.from("clients").select("id,name,billing_email,archived_at")
-        .eq("company_id", company.id).eq("id", data[0].client_id ?? "").maybeSingle();
-      if (created) knownClients.push(created);
-      // The RPC returns an invoice ID; look up its new client when not returned directly.
-      else {
-        const { data: newInvoice } = await db.from("invoices").select("client_id")
-          .eq("company_id", company.id).eq("id", data[0].id).maybeSingle();
-        if (newInvoice) {
-          const { data: newClient } = await db.from("clients").select("id,name,billing_email,archived_at")
-            .eq("company_id", company.id).eq("id", newInvoice.client_id).maybeSingle();
-          if (newClient) knownClients.push(newClient);
+    let clientId: string | null = null;
+    let reference = "";
+    if (row.client.kind === "existing") {
+      const id = row.client.id;
+      const client = records.clients.find((c) => c.id === id);
+      if (!client || (!replay && client.archived_at)) {
+        result(
+          "attention",
+          "This client is unavailable in your active company. Review the client match.",
+        );
+        continue;
+      }
+      if (
+        !replay &&
+        !row.client.reviewed &&
+        (normalizeName(client.name) !== normalizeName(row.input.client) ||
+          !row.input.email ||
+          normalizeEmail(client.billing_email) !==
+            normalizeEmail(row.input.email))
+      ) {
+        result(
+          "attention",
+          "The client details changed. Review this match before importing.",
+        );
+        continue;
+      }
+      if (
+        !replay &&
+        !row.client.reviewed &&
+        records.clients.filter(
+          (c) =>
+            normalizeEmail(c.billing_email) === normalizeEmail(row.input.email),
+        ).length !== 1
+      ) {
+        result(
+          "attention",
+          "More than one client now has this email. Review the match again.",
+        );
+        continue;
+      }
+      clientId = client.id;
+    } else if (row.client.kind === "from-row") {
+      const leaderId = row.client.leader;
+      let leader = records.invoices.find(
+        (i) => i.creation_request_id === leaderId,
+      );
+      if (!leader) {
+        const r = await db
+          .from("invoices")
+          .select("id,client_id,invoice_number,creation_request_id")
+          .eq("company_id", company.id)
+          .eq("creation_request_id", leaderId)
+          .maybeSingle();
+        if (r.data) {
+          leader = r.data;
+          records.invoices.push(r.data);
         }
       }
+      if (!leader) {
+        result(
+          "retry",
+          "The first invoice for this new client was not confirmed. Retry this import to check it safely.",
+        );
+        continue;
+      }
+      let client = records.clients.find((c) => c.id === leader!.client_id);
+      if (!client) {
+        const r = await db
+          .from("clients")
+          .select("id,name,billing_email,external_reference,archived_at")
+          .eq("company_id", company.id)
+          .eq("id", leader.client_id)
+          .maybeSingle();
+        if (r.data) {
+          client = r.data;
+          records.clients.push(r.data);
+        }
+      }
+      if (
+        !client ||
+        !client.external_reference?.startsWith("csv-import:") ||
+        client.archived_at ||
+        normalizeName(client.name) !== normalizeName(row.input.client) ||
+        normalizeEmail(client.billing_email) !== normalizeEmail(row.input.email)
+      ) {
+        result(
+          "attention",
+          "The new client’s details changed or do not match. Review this group before importing.",
+        );
+        continue;
+      }
+      clientId = client.id;
+    } else {
+      reference =
+        "csv-import:" +
+        (row.client.separate
+          ? row.requestId
+          : createHash("sha256").update(identityKey(row.input)).digest("hex"));
+      if (
+        !replay &&
+        records.clients.some(
+          (c) =>
+            c.external_reference === reference ||
+            normalizeName(c.name) === normalizeName(row.input.client) ||
+            (!!row.input.email &&
+              normalizeEmail(c.billing_email) ===
+                normalizeEmail(row.input.email)),
+        ) &&
+        !row.client.separate
+      ) {
+        result(
+          "attention",
+          "A matching client appeared after preview. Review the preview again to choose that client.",
+        );
+        continue;
+      }
     }
-    results.push({ index, ok: true, message: "Imported" });
+    const creation = validateInvoiceCreation(
+      creationForm(row.input, row.requestId, clientId, reference),
+    );
+    if (!creation) {
+      result(
+        "attention",
+        "Check this row’s client, amount, currency, status and dates.",
+      );
+      continue;
+    }
+    try {
+      const { data, error } = await db.rpc("create_invoice_with_client", {
+        p_request_id: creation.request_id,
+        p_invoice: creation.invoice,
+        p_new_client: creation.new_client,
+        p_auto_number: false,
+      });
+      if (error || !data?.[0]) {
+        result(
+          error?.code === "23505"
+            ? "duplicate"
+            : error?.code === "22023" ||
+                error?.code === "42501" ||
+                error?.code === "23503"
+              ? "attention"
+              : "retry",
+          error?.code === "23505"
+            ? "The invoice number or client match changed during import. Nothing from this row was saved. Review the preview again."
+            : error?.code === "22023"
+              ? "This saved request differs from the preview. Review the CSV again; the existing invoice was not changed."
+              : error?.code === "42501" || error?.code === "23503"
+                ? "This client is unavailable in your active company. Review the client match."
+                : "We couldn’t confirm this save. Retry with the same preview to check it safely.",
+        );
+        continue;
+      }
+      // The established RPC returns invoice ID/number, NOT client_id.
+      const saved = await db
+        .from("invoices")
+        .select("id,client_id,invoice_number,creation_request_id")
+        .eq("company_id", company.id)
+        .eq("id", data[0].id)
+        .maybeSingle();
+      if (saved.data) {
+        records.invoices = records.invoices.filter(
+          (i) => i.id !== saved.data!.id,
+        );
+        records.invoices.push(saved.data);
+      }
+      result(
+        replay ? "already" : "imported",
+        replay
+          ? "Already imported by this request. No changes made."
+          : "Imported successfully.",
+      );
+    } catch {
+      result(
+        "retry",
+        "We couldn’t confirm this save. Retry with the same preview to check it safely.",
+      );
+    }
   }
-  if (results.some((x) => x.ok)) revalidatePath("/", "layout");
+  revalidatePath("/", "layout");
   return { results };
 }
