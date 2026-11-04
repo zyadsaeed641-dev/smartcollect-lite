@@ -4,7 +4,7 @@ A responsive invoice workspace for small UK web design and marketing agencies. B
 
 ## Development
 
-Use Node.js 24 and npm. Copy `.env.example` to the ignored `.env.local`, configure the project URL, publishable key and canonical site origin, and complete the [manual Supabase Auth setup](docs/authentication.md). No secret/service-role key is needed. Missing configuration leaves authentication unavailable and protected routes inaccessible.
+Use Node.js 24 and npm. Copy `.env.example` to the ignored `.env.local`, configure the project URL, publishable key and canonical site origin, and complete the [manual Supabase Auth setup](docs/authentication-recovery.md). No secret/service-role key is needed. Missing configuration leaves authentication unavailable and protected routes inaccessible.
 
 ```sh
 npm ci
@@ -20,7 +20,7 @@ npm run build
 npm start
 ```
 
-Open the development server on port 3000. The dashboard includes derived invoice totals, working search and status filters, an invoice details dialog, and a filtered empty state. The sidebar links to invoice, follow-up, client and read-only settings pages. Follow-ups are informational; no messages are sent. Dashboard totals and client balances are grouped by currency, with UTC reporting dates. Create a client, then create or edit its invoices using the company-scoped forms. See [Phase 6 client and invoice management](docs/real-client-invoice-management.md) for accounting rules, security, validation and limitations.
+Open the development server at `http://localhost:3001`. The dashboard includes derived invoice totals, working search and status filters, an invoice details dialog, and a filtered empty state. The sidebar links to invoice, follow-up, client and read-only settings pages. Follow-ups are informational; no messages are sent. Dashboard totals and client balances are grouped by currency, with UTC reporting dates. Create a client, then create or edit its invoices using the company-scoped forms. See [Phase 6 client and invoice management](docs/real-client-invoice-management.md) for accounting rules, security, validation and limitations.
 
 ## Structure
 
@@ -60,5 +60,7 @@ Supabase is the application’s source of truth. Client UUIDs group invoice reco
 The [Supabase schema and security guide](docs/database.md) documents proposed company-isolated tables, onboarding/membership RPCs, and 117 pgTAP security assertions. SQL files are in `supabase/migrations` and `supabase/tests/database`. Both migrations and all 117 assertions passed in a disposable local Supabase PostgreSQL 17 database; no remote project was involved in that validation. CI initializes only disposable local Supabase for browser tests; it never applies migrations remotely. The guide records exact validation results and explicit local-only application/test/cleanup commands; deployment still requires separate review.
 
 ## Authentication and cloud migration history
+
+See [confirmation, resend and password recovery](docs/authentication-recovery.md) for the current customer flows, supported email templates, exact redirect configuration, local test coverage and known PKCE limitations.
 
 See [Phase 5 authentication](docs/authentication.md) for routes, session verification, company onboarding, environment variables and manual Supabase settings. Both versioned SQL migrations were already manually executed in the cloud project, as reported by the user. **Reconcile verified migration history before any future automated cloud deployment; do not reapply the SQL to resolve the history mismatch.** This phase changes no database schema and executes no remote migrations.

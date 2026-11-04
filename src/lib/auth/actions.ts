@@ -3,13 +3,17 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { siteOrigin, supabaseConfig } from "@/lib/supabase/config";
-import { currentCompany, requireUser } from "./context";
+import { currentCompany, requireUser, workspaceDestination } from "./context";
+import { companyName, credentials, type FormState } from "./validation";
+
+import { cookies } from "next/headers";
+import { consumeLink } from "./link-cookies";
 import {
-  companyName,
-  credentials,
-  confirmationPayload,
-  type FormState,
-} from "./validation";
+  emailAddress,
+  newPassword,
+  cooldownRemaining,
+  hasRecoveryMethod,
+} from "./links";
 
 const unavailable = {
   error: "Sign in is temporarily unavailable. Please try again later.",
@@ -22,10 +26,12 @@ export async function login(
   const values = credentials(form);
   if (!values) return { error: "Enter a valid email address and password." };
   if (!supabaseConfig()) return unavailable;
+  let userId: string | undefined;
   try {
     const supabase = await createClient({ writable: true });
-    const { error } = await supabase.auth.signInWithPassword(values);
-    if (error)
+    const { data, error } = await supabase.auth.signInWithPassword(values);
+    userId = data.user?.id;
+    if (error || !userId)
       return {
         error:
           "We couldn’t sign you in. Check your email, password and email confirmation, then try again.",
@@ -34,7 +40,7 @@ export async function login(
     return unavailable;
   }
   revalidatePath("/", "layout");
-  redirect("/onboarding");
+  redirect(await workspaceDestination(userId!));
 }
 
 export async function signup(
@@ -48,7 +54,7 @@ export async function signup(
     };
   const origin = siteOrigin();
   if (!supabaseConfig() || !origin) return unavailable;
-  let signedIn = false;
+  let signedIn: string | undefined;
   try {
     const supabase = await createClient({ writable: true });
     const { data, error } = await supabase.auth.signUp({
@@ -60,17 +66,17 @@ export async function signup(
         error:
           "We couldn’t create your account. Try again later, or sign in if you already have an account.",
       };
-    signedIn = !!data.session;
+    signedIn = data.session ? data.user?.id : undefined;
   } catch {
     return unavailable;
   }
   if (!signedIn)
     return {
       message:
-        "Check your email for a confirmation link. If this address can be registered, you’ll receive a message shortly. You can then sign in.",
+        "Check your email for a confirmation link. If this address can be registered, you’ll receive a message shortly. Open the link to confirm your address and continue to your workspace.",
     };
   revalidatePath("/", "layout");
-  redirect("/onboarding");
+  redirect(await workspaceDestination(signedIn));
 }
 
 export async function logout(): Promise<FormState> {
@@ -114,31 +120,154 @@ export async function createCompany(
   redirect("/?welcome=1");
 }
 
+const confirmationError = {
+  error:
+    "This confirmation link is invalid, expired, or already used. Your email may already be confirmed: try signing in. If you still need to confirm, request a new confirmation email.",
+  terminal: true,
+};
 export async function confirmEmail(
+  _previous: FormState,
+  _form: FormData,
+): Promise<FormState> {
+  void _previous;
+  void _form;
+  if (!supabaseConfig()) return unavailable;
+  const proof = await consumeLink("confirmation");
+  if (!proof) return confirmationError;
+  let userId: string | undefined;
+  try {
+    const supabase = await createClient({ writable: true });
+    const result =
+      "code" in proof
+        ? await supabase.auth.exchangeCodeForSession(proof.code)
+        : await supabase.auth.verifyOtp(proof);
+    if (result.error || !result.data.session || !result.data.user)
+      return confirmationError;
+    userId = result.data.user.id;
+  } catch {
+    return confirmationError;
+  }
+  revalidatePath("/", "layout");
+  const destination = await workspaceDestination(userId);
+  redirect(destination + "?confirmed=1");
+}
+
+// Generic responses deliberately do not distinguish unknown, confirmed, throttled,
+// or deliverable addresses. Supabase enforces the authoritative delivery limits.
+async function requestEmail(
+  kind: "confirmation" | "recovery",
+  form: FormData,
+): Promise<FormState> {
+  const email = emailAddress(form);
+  if (!email) return { error: "Enter a valid email address." };
+  const origin = siteOrigin();
+  if (!origin || !supabaseConfig())
+    return {
+      error:
+        "Email requests are temporarily unavailable. Please try again later.",
+    };
+  const store = await cookies();
+  const name =
+    kind === "confirmation" ? "sc-confirmation-request" : "sc-recovery-request";
+  const existing = cooldownRemaining(store.get(name)?.value);
+  const retryAt = existing || Date.now() + 60_000;
+  const result = {
+    message:
+      kind === "confirmation"
+        ? "If this address needs confirmation, you’ll receive an email shortly. Check your spam folder too. Wait at least a minute before requesting another email."
+        : "If this account can receive recovery emails, you’ll receive a link shortly. Check your spam folder too. Wait at least a minute before requesting another email.",
+    retryAt,
+  };
+  if (existing) return result;
+  store.set(name, String(retryAt), {
+    httpOnly: true,
+    secure: origin.startsWith("https:"),
+    sameSite: "lax",
+    path: "/",
+    maxAge: 60,
+  });
+  try {
+    const supabase = await createClient({ writable: true });
+    if (kind === "confirmation")
+      await supabase.auth.resend({
+        type: "signup",
+        email,
+        options: {
+          emailRedirectTo: new URL("/auth/confirm", origin).toString(),
+        },
+      });
+    else
+      await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: new URL("/auth/recovery", origin).toString(),
+      });
+    // Includes 429 and account-specific API errors without address enumeration.
+    return result;
+  } catch {
+    return {
+      error:
+        "We couldn’t request an email right now. Please wait a minute and try again.",
+      retryAt,
+    };
+  }
+}
+export async function resendConfirmation(_previous: FormState, form: FormData) {
+  return requestEmail("confirmation", form);
+}
+export async function requestPasswordReset(
+  _previous: FormState,
+  form: FormData,
+) {
+  return requestEmail("recovery", form);
+}
+
+const recoveryError = {
+  error:
+    "This recovery link is invalid, expired, or already used. Request a new recovery email, or sign in if you know your password.",
+  terminal: true,
+};
+export async function resetPassword(
   _previous: FormState,
   form: FormData,
 ): Promise<FormState> {
-  if (!supabaseConfig()) return unavailable;
-  const payload = confirmationPayload(form);
-  if (!payload)
+  const password = newPassword(form);
+  if (!password)
     return {
       error:
-        "This confirmation link is invalid. Return to sign in or sign up again to request a new email.",
+        "Use a password of 12–128 characters and enter the same password in both fields.",
     };
+  if (!supabaseConfig()) return unavailable;
+  const proof = await consumeLink("recovery");
+  if (!proof) return recoveryError;
+  let userId: string;
   try {
     const supabase = await createClient({ writable: true });
-    const { error } =
-      "code" in payload
-        ? await supabase.auth.exchangeCodeForSession(payload.code)
-        : await supabase.auth.verifyOtp(payload);
-    if (error)
+    const result =
+      "code" in proof
+        ? await supabase.auth.exchangeCodeForSession(proof.code)
+        : await supabase.auth.verifyOtp({ ...proof, type: "recovery" });
+    if (result.error || !result.data.session || !result.data.user)
+      return recoveryError;
+    if ("code" in proof) {
+      // A caller-controlled query/cookie or redirectType does not prove recovery.
+      const claims = await supabase.auth.getClaims();
+      if (claims.error || !hasRecoveryMethod(claims.data?.claims))
+        return recoveryError;
+    }
+    const updated = await supabase.auth.updateUser({ password });
+    if (updated.error || !updated.data.user)
       return {
         error:
-          "This confirmation link has expired or was already used. Return to sign in, or sign up again to request a new email.",
+          "We couldn’t update your password. Request a new recovery email and choose a different password, then try again.",
+        terminal: true,
       };
+    userId = updated.data.user.id;
   } catch {
-    return unavailable;
+    return {
+      error:
+        "We couldn’t complete the reset. Request a new recovery email and try again.",
+      terminal: true,
+    };
   }
   revalidatePath("/", "layout");
-  redirect("/onboarding");
+  redirect((await workspaceDestination(userId)) + "?password_reset=1");
 }

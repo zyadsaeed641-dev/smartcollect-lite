@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { currentUser } from "@/lib/auth/context";
+import { currentUser, workspaceDestination } from "@/lib/auth/context";
 import { signup } from "@/lib/auth/actions";
 import { AuthForm } from "@/components/auth-form";
 import { siteOrigin, supabaseConfig } from "@/lib/supabase/config";
@@ -11,7 +11,8 @@ export const metadata: Metadata = {
     "Create a SmartCollect account and take the first step towards your company workspace.",
 };
 export default async function Signup() {
-  if (await currentUser()) redirect("/onboarding");
+  const user = await currentUser();
+  if (user) redirect(await workspaceDestination(user.id));
   const configured = !!supabaseConfig() && !!siteOrigin();
   return (
     <>
@@ -26,6 +27,11 @@ export default async function Signup() {
         </p>
       )}
       <AuthForm action={signup} kind="signup" disabled={!configured} />
+      <p className="auth-options">
+        <Link className="auth-link" href="/resend-confirmation">
+          Resend confirmation email
+        </Link>
+      </p>
       <p>
         Already have an account?{" "}
         <Link href="/login" className="auth-link">

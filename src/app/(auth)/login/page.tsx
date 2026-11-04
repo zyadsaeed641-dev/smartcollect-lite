@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { currentUser } from "@/lib/auth/context";
+import { currentUser, workspaceDestination } from "@/lib/auth/context";
 import { login } from "@/lib/auth/actions";
 import { AuthForm } from "@/components/auth-form";
 import { supabaseConfig } from "@/lib/supabase/config";
@@ -15,7 +15,8 @@ export default async function Login({
 }: {
   searchParams: Promise<{ signed_out?: string }>;
 }) {
-  if (await currentUser()) redirect("/onboarding");
+  const user = await currentUser();
+  if (user) redirect(await workspaceDestination(user.id));
   const configured = !!supabaseConfig();
   const { signed_out } = await searchParams;
   return (
@@ -36,6 +37,14 @@ export default async function Login({
         </p>
       )}
       <AuthForm action={login} kind="login" disabled={!configured} />
+      <p className="auth-options">
+        <Link className="auth-link" href="/forgot-password">
+          Forgot password?
+        </Link>
+        <Link className="auth-link" href="/resend-confirmation">
+          Resend confirmation email
+        </Link>
+      </p>
       <p>
         New here?{" "}
         <Link className="auth-link" href="/signup">

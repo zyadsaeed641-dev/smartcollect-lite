@@ -1,67 +1,130 @@
 "use client";
-import { useActionState, useEffect, useRef } from "react";
-import { initialFormState, type FormState } from "@/lib/auth/validation";
-
+import {
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import type { FormState } from "@/lib/auth/validation";
 type Action = (previous: FormState, form: FormData) => Promise<FormState>;
+const subscribe = () => () => {};
 export function AuthForm({
   action,
   kind,
   disabled = false,
-  token,
-  code,
-  type,
+  initialRetryAt = 0,
+  initialError,
 }: {
   action: Action;
-  kind: "login" | "signup" | "company" | "confirm";
+  kind:
+    | "login"
+    | "signup"
+    | "company"
+    | "confirm"
+    | "resend"
+    | "forgot"
+    | "reset";
   disabled?: boolean;
-  token?: string;
-  code?: string;
-  type?: string;
+  initialRetryAt?: number;
+  initialError?: string;
 }) {
-  const [state, formAction, pending] = useActionState(action, initialFormState);
+  const ready = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  );
+  const [state, formAction, pending] = useActionState(action, {
+    retryAt: initialRetryAt,
+  } as FormState);
+  const [now, setNow] = useState(() => Date.now());
+  const error = state.error ?? initialError;
   const feedback = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (state.error || state.message) feedback.current?.focus();
-  }, [state]);
+    if (error || state.message) feedback.current?.focus();
+  }, [state, error]);
+  useEffect(() => {
+    if (!state.retryAt) return;
+    const timer = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(timer);
+  }, [state.retryAt]);
+  const emailRequest = kind === "resend" || kind === "forgot";
+  const seconds = state.retryAt
+    ? Math.min(60, Math.max(0, Math.ceil((state.retryAt - now) / 1000)))
+    : 0;
+  const done = !!state.terminal || (!!state.message && !emailRequest);
+  const blocked = !ready || pending || disabled || done || !!initialError;
   const label = {
     login: "Sign in",
     signup: "Create account",
     company: "Create company",
     confirm: "Confirm email and continue",
+    resend: "Resend confirmation email",
+    forgot: "Send recovery email",
+    reset: "Update password",
   }[kind];
   return (
-    <form action={formAction} className="auth-form" aria-busy={pending}>
-      {(kind === "login" || kind === "signup") && (
+    <form
+      action={formAction}
+      className="auth-form"
+      aria-busy={pending || !ready}
+      onReset={(event) => event.preventDefault()}
+    >
+      {!initialError &&
+        (kind === "login" || kind === "signup" || emailRequest) && (
+          <>
+            <label htmlFor="email">Email address</label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              required
+              maxLength={320}
+              disabled={blocked}
+            />
+          </>
+        )}
+      {!initialError &&
+        (kind === "login" || kind === "signup" || kind === "reset") && (
+          <>
+            <label htmlFor="password">
+              {kind === "reset" ? "New password" : "Password"}
+            </label>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              autoComplete={
+                kind === "login" ? "current-password" : "new-password"
+              }
+              required
+              minLength={kind === "login" ? 1 : 12}
+              maxLength={128}
+              aria-describedby={kind === "login" ? undefined : "password-help"}
+              disabled={blocked}
+            />
+            {kind !== "login" && (
+              <p id="password-help">
+                Use 12–128 characters. Choose a password you don’t use
+                elsewhere.
+              </p>
+            )}
+          </>
+        )}
+      {!initialError && kind === "reset" && (
         <>
-          <label htmlFor="email">Email address</label>
+          <label htmlFor="confirm-password">Confirm new password</label>
           <input
-            id="email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            required
-            maxLength={320}
-            disabled={pending || disabled}
-          />
-          <label htmlFor="password">Password</label>
-          <input
-            id="password"
-            name="password"
+            id="confirm-password"
+            name="confirm_password"
             type="password"
-            autoComplete={
-              kind === "signup" ? "new-password" : "current-password"
-            }
+            autoComplete="new-password"
             required
-            minLength={kind === "signup" ? 12 : 1}
+            minLength={12}
             maxLength={128}
-            aria-describedby={kind === "signup" ? "password-help" : undefined}
-            disabled={pending || disabled}
+            disabled={blocked}
           />
-          {kind === "signup" && (
-            <p id="password-help">
-              Use 12–128 characters. Choose a password you don’t use elsewhere.
-            </p>
-          )}
         </>
       )}
       {kind === "company" && (
@@ -73,21 +136,14 @@ export function AuthForm({
             autoComplete="organization"
             required
             maxLength={200}
-            disabled={pending || disabled}
+            disabled={blocked}
           />
           <p>Your company starts with GBP as its default currency.</p>
         </>
       )}
-      {kind === "confirm" && (
-        <>
-          <input type="hidden" name="token_hash" value={token ?? ""} />
-          <input type="hidden" name="code" value={code ?? ""} />
-          <input type="hidden" name="type" value={type ?? ""} />
-        </>
-      )}
-      {state.error && (
+      {error && (
         <div ref={feedback} tabIndex={-1} className="form-error" role="alert">
-          {state.error}
+          {error}
         </div>
       )}
       {state.message && (
@@ -100,13 +156,21 @@ export function AuthForm({
           {state.message}
         </div>
       )}
-      <button
-        className="primary-button"
-        type="submit"
-        disabled={pending || disabled || !!state.message}
-      >
-        {pending ? "Please wait…" : label}
-      </button>
+      {!initialError && (
+        <button
+          className="primary-button"
+          type="submit"
+          disabled={blocked || (emailRequest && seconds > 0)}
+        >
+          {!ready
+            ? "Loading…"
+            : pending
+              ? "Please wait…"
+              : emailRequest && seconds > 0
+                ? `Try again in ${seconds}s`
+                : label}
+        </button>
+      )}
       <span className="sr-only" role="status">
         {pending ? "Your request is being processed." : ""}
       </span>

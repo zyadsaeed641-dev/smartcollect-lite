@@ -56,3 +56,7 @@ export async function requireWorkspace() {
   if (!company) redirect("/onboarding");
   return { user, company };
 }
+
+export async function workspaceDestination(userId: string) {
+  return (await currentCompany(userId)) ? "/" : "/onboarding";
+}

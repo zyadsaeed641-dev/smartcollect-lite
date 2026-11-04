@@ -1,4 +1,9 @@
-export type FormState = { error?: string; message?: string };
+export type FormState = {
+  error?: string;
+  message?: string;
+  retryAt?: number;
+  terminal?: boolean;
+};
 export const initialFormState: FormState = {};
 
 export function credentials(form: FormData, signup = false) {

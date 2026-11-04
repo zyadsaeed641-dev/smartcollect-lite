@@ -119,6 +119,7 @@ test("public config rejects secret/legacy keys and non-HTTPS remote URLs", () =>
     for (const url of [
       "https://app.example.invalid",
       "http://localhost:3000",
+      "http://localhost:3001",
     ]) {
       process.env.SITE_URL = url;
       assert.equal(siteOrigin(), url);
