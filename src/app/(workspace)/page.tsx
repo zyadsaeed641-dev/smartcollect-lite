@@ -31,7 +31,11 @@ export const metadata: Metadata = {
 export default async function Dashboard({
   searchParams,
 }: {
-  searchParams: Promise<{ welcome?: string }>;
+  searchParams: Promise<{
+    welcome?: string;
+    confirmed?: string;
+    password_reset?: string;
+  }>;
 }) {
   const { company, invoices, clients } = await workspaceData();
   const reportingDate = todayUTC();
@@ -47,9 +51,19 @@ export default async function Dashboard({
   const overdueCount = invoices.filter(
     (i) => collectionStatus(i, reportingDate) === "Overdue",
   ).length;
-  const { welcome } = await searchParams;
+  const { welcome, confirmed, password_reset } = await searchParams;
   return (
     <>
+      {confirmed === "1" && (
+        <p className="form-message" role="status">
+          Your email is confirmed. You’re signed in.
+        </p>
+      )}
+      {password_reset === "1" && (
+        <p className="form-message" role="status">
+          Your password has been updated. You’re signed in.
+        </p>
+      )}
       {welcome === "1" && (
         <p role="status" className="form-message">
           Your company workspace is ready. Add a client and your first invoice

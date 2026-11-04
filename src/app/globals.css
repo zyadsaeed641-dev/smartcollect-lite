@@ -1562,3 +1562,12 @@ summary:focus-visible {
 .stat-value {
   overflow-wrap: anywhere;
 }
+.auth-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin: 20px 0;
+}
+.auth-panel > .form-message {
+  margin: 0 0 20px;
+}

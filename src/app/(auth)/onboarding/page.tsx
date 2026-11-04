@@ -9,11 +9,26 @@ export const metadata: Metadata = {
   description:
     "Create your company workspace to start exploring SmartCollect’s invoice dashboard.",
 };
-export default async function Onboarding() {
+export default async function Onboarding({
+  searchParams,
+}: {
+  searchParams: Promise<{ confirmed?: string; password_reset?: string }>;
+}) {
+  const notice = await searchParams;
   const user = await requireUser();
   if (await currentCompany(user.id)) redirect("/");
   return (
     <>
+      {notice.confirmed === "1" && (
+        <p className="form-message" role="status">
+          Your email is confirmed. You’re signed in.
+        </p>
+      )}
+      {notice.password_reset === "1" && (
+        <p className="form-message" role="status">
+          Your password has been updated. You’re signed in.
+        </p>
+      )}
       <div className="eyebrow">YOUR NEXT CHAPTER</div>
       <h1>
         A home for your work<span aria-hidden="true">.</span>

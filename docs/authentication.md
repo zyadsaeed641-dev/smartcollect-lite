@@ -1,3 +1,5 @@
+> For current confirmation, resend, recovery and local port configuration, use [Authentication improvements](authentication-recovery.md). This document retains the Phase 5 implementation/validation history.
+
 > Phase 5 implementation and validation record. For the current real client/invoice workspace, see [Phase 6](real-client-invoice-management.md). The environment and manual Auth configuration below still apply.
 
 # Phase 5: Authentication and company onboarding

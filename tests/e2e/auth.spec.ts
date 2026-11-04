@@ -83,7 +83,7 @@ test("signup confirms by explicit POST and creates only the current user's compa
   await page
     .getByRole("button", { name: "Confirm email and continue" })
     .click();
-  await expect(page).toHaveURL("/onboarding");
+  await expect(page).toHaveURL("/onboarding?confirmed=1");
   await accessible(page);
   await page.getByLabel("Company name", { exact: true }).fill("My new studio");
   await page.locator(".auth-form").evaluate((form) => {
@@ -267,7 +267,7 @@ test("replayed or invalid confirmation links show accessible errors", async ({
     .getByRole("button", { name: "Confirm email and continue" })
     .click();
   await expect(page.locator(".auth-panel [role=alert]")).toContainText(
-    "expired or was already used",
+    "expired, or already used",
   );
   await accessible(page);
 });
@@ -289,7 +289,7 @@ test("default confirmation emails support the PKCE code exchange", async ({
   await page
     .getByRole("button", { name: "Confirm email and continue" })
     .click();
-  await expect(page).toHaveURL("/onboarding");
+  await expect(page).toHaveURL("/onboarding?confirmed=1");
 });
 
 test("company selector parameters cannot expose another tenant", async ({

@@ -17,13 +17,21 @@ export function localSettings() {
   return { url: url!, key, mailpit: mailpit! };
 }
 
-export async function confirmationLink(email: string) {
+export async function confirmationLink(
+  email: string,
+  purpose: "confirmation" | "recovery" = "confirmation",
+) {
   const { mailpit } = localSettings();
   for (let tries = 0; tries < 60; tries++) {
     const result = await fetch(
       `${mailpit}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`,
     ).then((r) => r.json());
-    const id = result.messages?.[0]?.ID;
+    const id = result.messages?.find(
+      (message: { Subject: string; ID: string }) =>
+        purpose === "recovery"
+          ? /reset|recover/i.test(message.Subject)
+          : /confirm/i.test(message.Subject),
+    )?.ID;
     if (id) {
       const message = await fetch(`${mailpit}/api/v1/message/${id}`).then((r) =>
         r.json(),

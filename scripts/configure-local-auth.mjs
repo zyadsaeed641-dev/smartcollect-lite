@@ -42,11 +42,11 @@ set("auth", "site_url", '"http://127.0.0.1:3100"');
 set(
   "auth",
   "additional_redirect_urls",
-  '["http://127.0.0.1:3100/auth/confirm"]',
+  '["http://127.0.0.1:3100/auth/confirm", "http://127.0.0.1:3100/auth/recovery"]',
 );
 set("auth", "minimum_password_length", "12");
 set("auth.email", "enable_confirmations", "true");
-set("auth.email", "max_frequency", '"0s"');
+set("auth.email", "max_frequency", '"60s"');
 for (const key of [
   "email_sent",
   "sign_in_sign_ups",
