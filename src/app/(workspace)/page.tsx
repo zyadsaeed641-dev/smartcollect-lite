@@ -23,6 +23,8 @@ import {
 } from "@/lib/data";
 
 export const metadata: Metadata = {
+  description:
+    "Track outstanding balances, overdue invoices, and recent payments in your demo agency workspace.",
   title: {
     absolute: "Dashboard — Invoice and cash flow overview | SmartCollect Lite",
   },
@@ -49,7 +51,9 @@ export default async function Dashboard({
           <h1>
             Your cash flow, in focus<span>.</span>
           </h1>
-          <p>Welcome back. Here’s how your demo agency is doing.</p>
+          <p>
+            Your demo agency’s balances, recent invoices, and next follow-ups.
+          </p>
         </div>
         <div className="date-chip">
           <CalendarDays size={16} aria-hidden="true" />

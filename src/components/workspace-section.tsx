@@ -15,6 +15,16 @@ export const sectionPageTitles = {
   settings: "Settings — Studio workspace preferences",
 };
 export type SectionName = keyof typeof sectionPageTitles;
+export const sectionDescriptions: Record<SectionName, string> = {
+  invoices:
+    "Find an invoice, check its status, and see what’s still outstanding.",
+  "follow-ups":
+    "See overdue invoices and decide which client conversations need a nudge.",
+  clients:
+    "See each client’s invoice count and outstanding balance at a glance.",
+  settings:
+    "Review your company, account details, and demo workspace settings.",
+};
 export async function WorkspaceSection({ section }: { section: SectionName }) {
   const { user, company } = await requireWorkspace();
   return (
@@ -26,7 +36,7 @@ export async function WorkspaceSection({ section }: { section: SectionName }) {
             {titles[section]}
             <span>.</span>
           </h1>
-          <p>All the essentials, with room to breathe.</p>
+          <p>{sectionDescriptions[section]}</p>
         </div>
         <span className="subtle-pill">Mock data only</span>
       </div>

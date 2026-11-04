@@ -4,7 +4,11 @@ import { currentCompany, requireUser } from "@/lib/auth/context";
 import { createCompany } from "@/lib/auth/actions";
 import { AuthForm } from "@/components/auth-form";
 import { LogoutButton } from "@/components/logout-button";
-export const metadata: Metadata = { title: "Set up your company" };
+export const metadata: Metadata = {
+  title: "Set up your company",
+  description:
+    "Create your company workspace to start exploring SmartCollect’s invoice dashboard.",
+};
 export default async function Onboarding() {
   const user = await requireUser();
   if (await currentCompany(user.id)) redirect("/");

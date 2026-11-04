@@ -5,7 +5,11 @@ import { currentUser } from "@/lib/auth/context";
 import { signup } from "@/lib/auth/actions";
 import { AuthForm } from "@/components/auth-form";
 import { siteOrigin, supabaseConfig } from "@/lib/supabase/config";
-export const metadata: Metadata = { title: "Create your SmartCollect account" };
+export const metadata: Metadata = {
+  title: "Create your SmartCollect account",
+  description:
+    "Create a SmartCollect account and take the first step towards your company workspace.",
+};
 export default async function Signup() {
   if (await currentUser()) redirect("/onboarding");
   const configured = !!supabaseConfig() && !!siteOrigin();
