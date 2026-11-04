@@ -3,6 +3,7 @@ import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Page not found",
+  description: "Find your way back to your SmartCollect invoice workspace.",
 };
 
 export default function NotFound() {

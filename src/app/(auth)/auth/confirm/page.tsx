@@ -4,6 +4,8 @@ import { AuthForm } from "@/components/auth-form";
 import { confirmEmail } from "@/lib/auth/actions";
 export const metadata: Metadata = {
   title: "Confirm your email",
+  description:
+    "Confirm your email address to continue to your SmartCollect account.",
   referrer: "no-referrer",
 };
 export default async function Confirm({

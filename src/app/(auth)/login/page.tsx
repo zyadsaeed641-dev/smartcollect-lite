@@ -5,7 +5,11 @@ import { currentUser } from "@/lib/auth/context";
 import { login } from "@/lib/auth/actions";
 import { AuthForm } from "@/components/auth-form";
 import { supabaseConfig } from "@/lib/supabase/config";
-export const metadata: Metadata = { title: "Sign in to your workspace" };
+export const metadata: Metadata = {
+  title: "Sign in to your workspace",
+  description:
+    "Sign in to access your company’s SmartCollect invoice workspace.",
+};
 export default async function Login({
   searchParams,
 }: {
