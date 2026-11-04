@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { requireWorkspace } from "@/lib/auth/context";
+import { workspaceData } from "@/lib/workspace/queries";
 import { Sidebar } from "@/components/sidebar";
 import { LogoutButton } from "@/components/logout-button";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -8,11 +8,12 @@ export default async function WorkspaceLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { user, company } = await requireWorkspace();
+  const { user, company, invoices } = await workspaceData();
   return (
     <>
       <Sidebar
         companyName={company.name}
+        invoiceTotal={invoices.length}
         email={user.email ?? "Your account"}
         owner={company.owner_user_id === user.id}
       />
@@ -20,9 +21,9 @@ export default async function WorkspaceLayout({
         <header className="topbar">
           <span>Your workspace, at a glance</span>
           <div>
-            <span className="demo-pill">
+            <span className="workspace-pill">
               <span aria-hidden="true" />
-              Demo invoices
+              Company data
             </span>
             <LogoutButton />
           </div>

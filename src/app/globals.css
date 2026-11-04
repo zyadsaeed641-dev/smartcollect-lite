@@ -248,7 +248,7 @@ select {
   align-items: center;
   gap: 20px;
 }
-.demo-pill {
+.workspace-pill {
   border: 1px solid #e5e9e0;
   padding: 7px 10px;
   border-radius: 6px;
@@ -256,7 +256,7 @@ select {
   background: #fff;
   font-size: 13px;
 }
-.demo-pill > span {
+.workspace-pill > span {
   display: inline-block;
   background: #526b4d;
   width: 5px;
@@ -735,7 +735,7 @@ td.overdue-date {
   font-family: Georgia, serif;
   pointer-events: none;
 }
-.mock-note {
+.workspace-note {
   font-size: 13px;
   text-align: center;
   margin: 23px 0;
@@ -985,7 +985,7 @@ td.overdue-date {
     height: 27px;
     font-size: 13px;
   }
-  .demo-pill {
+  .workspace-pill {
     font-size: 13px;
     padding: 5px;
   }
@@ -1084,7 +1084,7 @@ td.overdue-date {
     padding: 16px 18px 23px;
     font-size: 13px;
   }
-  .mock-note {
+  .workspace-note {
     font-size: 13px;
   }
   .subtle-pill {
@@ -1427,4 +1427,138 @@ summary:focus-visible {
   .settings-panel dd {
     text-align: left;
   }
+}
+
+/* Company records share the workspace’s existing surfaces and controls. */
+.workspace-actions,
+.form-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 0 0 20px;
+}
+.primary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.currency-heading {
+  margin: 0 0 12px;
+}
+.currency-summary {
+  margin-bottom: 20px;
+}
+.currency-code {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.client-card,
+.client-contact {
+  overflow-wrap: anywhere;
+}
+.editor-panel {
+  max-width: 760px;
+  padding: 24px;
+}
+.management-form {
+  margin-top: 20px;
+}
+.management-form fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.form-field {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+.form-field label {
+  font-weight: 600;
+}
+.form-field input,
+.form-field select,
+.form-field textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid #7d8d7b;
+  background: #fff;
+  color: var(--ink);
+  padding: 10px 12px;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 16px;
+}
+.form-field textarea {
+  resize: vertical;
+}
+.form-field :is(input, select, textarea):hover {
+  border-color: var(--green);
+}
+.form-field textarea:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 4px;
+}
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.management-form p {
+  font-size: 13px;
+}
+.management-form .form-actions {
+  margin: 20px 0 0;
+}
+.dialog-edit {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-right: 20px;
+}
+.badge.draft,
+.badge.void {
+  color: #526357;
+  background: #f1f3ed;
+}
+.row-action {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.row-action svg {
+  flex-shrink: 0;
+}
+.project-cell {
+  max-width: 240px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+@media (max-width: 650px) {
+  .editor-panel {
+    padding: 20px 16px;
+  }
+  td.amount {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .form-row {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .table-footer {
+    gap: 8px;
+  }
+}
+.stat-value {
+  overflow-wrap: anywhere;
 }

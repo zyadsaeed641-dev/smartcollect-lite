@@ -2,22 +2,42 @@
 import { useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Search, ArrowUpRight } from "lucide-react";
-import { invoices, money, type Invoice } from "@/lib/data";
+import Link from "next/link";
+import type { Invoice, Client } from "@/lib/supabase/database";
+import { moneyMinor, collectionStatus, initials } from "@/lib/ledger";
 import { StatusBadge, EmptyState } from "./ui";
-export function InvoiceTable() {
+export function InvoiceTable({
+  items,
+  clients,
+  asOf,
+}: {
+  items: Invoice[];
+  clients: Client[];
+  asOf: string;
+}) {
+  const invoices = items.map((i) => ({
+    ...i,
+    client:
+      clients.find((c) => c.id === i.client_id)?.name ?? "Unavailable client",
+    collection: collectionStatus(i, asOf),
+  }));
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const openerRef = useRef<HTMLButtonElement>(null);
-  const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
+  const [selectedInvoice, setSelectedInvoice] = useState<
+    (typeof invoices)[number] | null
+  >(null);
   const dialogId = useId();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("All statuses");
   const filtered = invoices.filter(
     (i) =>
-      `${i.client} ${i.id} ${i.project}`
+      `${i.client} ${i.invoice_number} ${i.description}`
         .toLowerCase()
         .includes(query.toLowerCase()) &&
-      (status === "All statuses" || i.status === status),
+      (status === "All statuses" ||
+        i.collection === status ||
+        i.status === status.toLowerCase()),
   );
   function closeDialog() {
     dialogRef.current?.close();
@@ -40,11 +60,18 @@ export function InvoiceTable() {
           value={status}
           onChange={(e) => setStatus(e.target.value)}
         >
-          {["All statuses", "Overdue", "Due soon", "Outstanding", "Paid"].map(
-            (s) => (
-              <option key={s}>{s}</option>
-            ),
-          )}
+          {[
+            "All statuses",
+            "Draft",
+            "Sent",
+            "Overdue",
+            "Due soon",
+            "Outstanding",
+            "Paid",
+            "Void",
+          ].map((s) => (
+            <option key={s}>{s}</option>
+          ))}
         </select>
       </div>
       {filtered.length ? (
@@ -60,7 +87,7 @@ export function InvoiceTable() {
               <tr>
                 <th scope="col">Invoice / Client</th>
                 <th scope="col" className="project-cell">
-                  Project
+                  Description
                 </th>
                 <th scope="col" className="amount">
                   Amount
@@ -79,16 +106,16 @@ export function InvoiceTable() {
                   <th scope="row">
                     <div className="client-cell">
                       <span
-                        className={`client-avatar ${i.tone}`}
+                        className={`client-avatar ${"green"}`}
                         aria-hidden="true"
                       >
-                        {i.initials}
+                        {initials(i.client)}
                       </span>
                       <div>
                         <strong>{i.client}</strong>
                         <button
                           className="row-action"
-                          aria-label={`View ${i.id}`}
+                          aria-label={`View ${i.invoice_number}`}
                           aria-haspopup="dialog"
                           onClick={(event) => {
                             openerRef.current = event.currentTarget;
@@ -98,20 +125,24 @@ export function InvoiceTable() {
                             closeRef.current?.focus();
                           }}
                         >
-                          {i.id} <ArrowUpRight size={14} aria-hidden="true" />
+                          {i.invoice_number}{" "}
+                          <ArrowUpRight size={14} aria-hidden="true" />
                         </button>
                       </div>
                     </div>
                   </th>
-                  <td className="project-cell">{i.project}</td>
-                  <td className="amount">{money(i.amount)}</td>
+                  <td className="project-cell">{i.description || "—"}</td>
+                  <td className="amount">
+                    {moneyMinor(i.total_amount_minor, i.currency)}
+                    <small className="currency-code">{i.currency}</small>
+                  </td>
                   <td
-                    className={`due-cell ${i.status === "Overdue" ? "overdue-date" : ""}`}
+                    className={`due-cell ${i.collection === "Overdue" ? "overdue-date" : ""}`}
                   >
-                    {i.due}
+                    {i.due_on}
                   </td>
                   <td className="status-cell">
-                    <StatusBadge status={i.status} />
+                    <StatusBadge status={i.collection} />
                   </td>
                 </tr>
               ))}
@@ -120,15 +151,19 @@ export function InvoiceTable() {
         </div>
       ) : (
         <EmptyState
-          title="No invoices found"
-          description="Try another client name or change your status filter."
+          title={items.length ? "No invoices found" : "No invoices yet"}
+          description={
+            items.length
+              ? "Try another client name or change your status filter."
+              : "Create your first invoice to start tracking your company’s balances."
+          }
         />
       )}
       <div className="table-footer">
         <span role="status" aria-live="polite" aria-atomic="true">
           Showing {filtered.length} of {invoices.length} invoices
         </span>
-        <span>All amounts in GBP</span>
+        <span>Amounts shown in each invoice’s currency</span>
       </div>
       <dialog
         ref={dialogRef}
@@ -168,8 +203,16 @@ export function InvoiceTable() {
         <h2 id={`${dialogId}-title`}>Invoice details</h2>
         <p id={`${dialogId}-description`}>
           {selectedInvoice &&
-            `${selectedInvoice.id} · ${selectedInvoice.client} — ${selectedInvoice.project}. ${money(selectedInvoice.amount)}, due ${selectedInvoice.due}. Status: ${selectedInvoice.status}. Fictional invoice for demonstration only.`}
+            `${selectedInvoice.invoice_number} · ${selectedInvoice.client} — ${selectedInvoice.description}. ${moneyMinor(selectedInvoice.total_amount_minor, selectedInvoice.currency)} (${selectedInvoice.currency}), issued ${selectedInvoice.issued_on}, due ${selectedInvoice.due_on}. Lifecycle: ${selectedInvoice.status}. Collection status: ${selectedInvoice.collection}.`}
         </p>
+        {selectedInvoice && (
+          <Link
+            className="auth-link dialog-edit"
+            href={`/invoices/${selectedInvoice.id}/edit`}
+          >
+            Edit invoice
+          </Link>
+        )}
         <button
           type="button"
           ref={closeRef}

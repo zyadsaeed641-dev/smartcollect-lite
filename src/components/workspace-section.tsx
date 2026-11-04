@@ -1,7 +1,15 @@
-import { requireWorkspace } from "@/lib/auth/context";
+import Link from "next/link";
+import { workspaceData } from "@/lib/workspace/queries";
 import { InvoiceTable } from "@/components/invoice-table";
 import { EmptyState } from "@/components/ui";
-import { invoices, money, groupClients, invoiceCount } from "@/lib/data";
+import {
+  clientBalances,
+  moneyMinor,
+  invoiceCount,
+  initials,
+  collectionStatus,
+  todayUTC,
+} from "@/lib/ledger";
 const titles: Record<string, string> = {
   invoices: "Your invoices",
   "follow-ups": "Follow-ups",
@@ -22,11 +30,11 @@ export const sectionDescriptions: Record<SectionName, string> = {
     "See overdue invoices and decide which client conversations need a nudge.",
   clients:
     "See each client’s invoice count and outstanding balance at a glance.",
-  settings:
-    "Review your company, account details, and demo workspace settings.",
+  settings: "Review your company, account details, and workspace settings.",
 };
 export async function WorkspaceSection({ section }: { section: SectionName }) {
-  const { user, company } = await requireWorkspace();
+  const { user, company, clients, invoices } = await workspaceData();
+  const asOf = todayUTC();
   return (
     <>
       <div className="page-heading">
@@ -38,52 +46,94 @@ export async function WorkspaceSection({ section }: { section: SectionName }) {
           </h1>
           <p>{sectionDescriptions[section]}</p>
         </div>
-        <span className="subtle-pill">Mock data only</span>
+        {section === "clients" ? (
+          <Link className="primary-button" href="/clients/new">
+            Create client
+          </Link>
+        ) : section === "invoices" ? (
+          <Link className="primary-button" href="/invoices/new">
+            Create invoice
+          </Link>
+        ) : (
+          <span className="subtle-pill">Company data</span>
+        )}
       </div>
       {section === "invoices" ? (
         <section className="panel">
           <div className="panel-heading">
             <div>
               <h2>All invoices</h2>
-              <p>Search and filter your fictional invoice collection.</p>
+              <p>
+                Search your company’s invoices by client, number, or
+                description.
+              </p>
             </div>
           </div>
-          <InvoiceTable />
+          <InvoiceTable items={invoices} clients={clients} asOf={asOf} />
         </section>
       ) : section === "clients" ? (
-        <div className="client-grid">
-          {groupClients(invoices).map((client) => (
-            <article className="panel client-card" key={client.id}>
-              <span
-                className={`client-avatar ${client.tone}`}
-                aria-hidden="true"
-              >
-                {client.initials}
-              </span>
-              <h2>{client.name}</h2>
-              <p>{invoiceCount(client.invoiceCount)}</p>
-              <strong>{money(client.outstandingBalance)}</strong>
-              <small>Outstanding balance</small>
-            </article>
-          ))}
-        </div>
+        <>
+          {!clients.length && (
+            <section className="panel">
+              <EmptyState
+                headingLevel={2}
+                title="No clients yet"
+                description="Create your first client to start managing invoices."
+              />
+            </section>
+          )}
+          <div className="client-grid">
+            {clientBalances(clients, invoices).map((client) => (
+              <article className="panel client-card" key={client.id}>
+                <span className="client-avatar green" aria-hidden="true">
+                  {initials(client.name)}
+                </span>
+                <h2>{client.name}</h2>
+                <p>{invoiceCount(client.invoiceCount)}</p>
+                {client.billing_email && (
+                  <p className="client-contact">{client.billing_email}</p>
+                )}
+                {client.external_reference && (
+                  <p>Reference: {client.external_reference}</p>
+                )}
+                {client.archived_at && <p>Archived client</p>}
+                {client.balances.map((balance) => (
+                  <strong key={balance.currency}>
+                    {moneyMinor(balance.amount, balance.currency)}{" "}
+                    <span className="currency-code">{balance.currency}</span>
+                  </strong>
+                ))}
+                {!client.balances.length && <p>No invoices yet</p>}
+                <small>Outstanding balance</small>
+              </article>
+            ))}
+          </div>
+        </>
       ) : section === "follow-ups" ? (
         <section className="panel">
           <EmptyState
             headingLevel={2}
             title="No follow-ups scheduled"
-            description="This demo uses manual follow-ups only. Automated emails are not connected."
+            description="Review overdue invoices below. Follow-ups are manual; automated emails are not connected."
           />
           <div className="overdue-list">
             <h2>Ready for a friendly nudge</h2>
             {invoices
-              .filter((i) => i.status === "Overdue")
+              .filter((i) => collectionStatus(i, asOf) === "Overdue")
               .map((i) => (
                 <div key={i.id}>
                   <span>
-                    {i.client} <small>{i.id}</small>
+                    {clients.find((c) => c.id === i.client_id)?.name}{" "}
+                    <small>{i.invoice_number}</small>
                   </span>
-                  <strong>{money(i.amount)}</strong>
+                  <strong>
+                    {moneyMinor(
+                      BigInt(i.total_amount_minor) -
+                        BigInt(i.paid_amount_minor),
+                      i.currency,
+                    )}{" "}
+                    ({i.currency})
+                  </strong>
                 </div>
               ))}
           </div>
@@ -97,19 +147,22 @@ export async function WorkspaceSection({ section }: { section: SectionName }) {
               <dd>{user.email}</dd>
             </div>
             <div>
-              <dt>Demo currency</dt>
-              <dd>GBP (£)</dd>
+              <dt>Default currency</dt>
+              <dd>{company.default_currency}</dd>
             </div>
             <div>
               <dt>Workspace mode</dt>
-              <dd>Demo · fictional data</dd>
+              <dd>Company workspace</dd>
             </div>
             <div>
               <dt>Integrations</dt>
-              <dd>Account sign-in enabled · invoice data is fictional</dd>
+              <dd>Payments and automated emails are not connected</dd>
             </div>
           </dl>
-          <p>Settings are read-only in this demo.</p>
+          <p>
+            Company settings are read-only. Client and invoice records are saved
+            to your company workspace.
+          </p>
         </section>
       )}
     </>
