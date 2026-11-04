@@ -71,9 +71,9 @@ test("create clients and invoices, edit and reload persisted records, and reconc
   await accessible(page);
   await page.getByRole("link", { name: "Create invoice", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Add a client first" }),
+    page.getByRole("heading", { name: "New client details" }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Create client", exact: true }).click();
+  await page.goto("/clients/new");
   await expect(page.getByLabel("Client name")).toBeVisible();
   await accessible(page);
   await page.getByLabel("Client name").fill("Acme Studio");

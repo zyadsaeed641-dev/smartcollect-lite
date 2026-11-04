@@ -73,11 +73,20 @@ export type Database = {
       invoices: Table<
         Invoice,
         InvoiceInput & { company_id: string },
-        InvoiceInput
+        Partial<InvoiceInput>
       >;
     };
     Views: Record<string, never>;
     Functions: {
+      create_invoice_with_client: {
+        Args: {
+          p_request_id: string;
+          p_invoice: Record<string, string | number | null>;
+          p_new_client?: ClientInput | null;
+          p_auto_number?: boolean;
+        };
+        Returns: { id: string; invoice_number: string }[];
+      };
       create_company: {
         Args: { p_name: string; p_default_currency?: string };
         Returns: string;

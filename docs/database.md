@@ -168,3 +168,7 @@ The pgTAP runner reported `Files=1, Tests=117` and `Result: PASS`. Cross-company
 The disposable project's containers and data volumes were removed after validation; cached images and ignored local CLI configuration remain for another fresh run.
 
 No schema, permission or RLS correction was required. No test was disabled or weakened. For that database-only validation, frontend and dependency files were unchanged and no remote Supabase project was accessed. Phase 5 adds Auth application code separately without changing the schema. These are local database and application results; they do not claim a staging/production deployment or a GitHub Actions run.
+
+## Issue #9 additive migration
+
+The new `20261104000100_atomic_invoice_creation.sql` migration is a separate, un-applied cloud proposal. It supplies an RLS-respecting invoker RPC for atomic client/invoice creation and durable idempotency. The two original migrations remain unchanged. Reconcile their existing manually applied cloud history before a separate authorized rollout of the new file. See [deployment and security details](fast-invoice-creation.md); local SQL checks now include 24 additional assertions alongside the original 117.

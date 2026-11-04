@@ -47,6 +47,8 @@ jobs:
             exit 1
           fi
           node scripts/local-auth-env.mjs --github-env
+      - name: Verify RLS and atomic invoice transactions
+        run: npx supabase test db --local
       - name: Build production application
         run: npm run build
       - name: Install Chromium and system dependencies

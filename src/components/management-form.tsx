@@ -23,17 +23,23 @@ export function ManagementForm({
   clients = [],
   invoice,
   defaultCurrency = "GBP",
+  suggestedNumber = "",
+  creationRequestId,
 }: {
   kind: "client" | "invoice";
   clients?: Client[];
   invoice?: Invoice;
   defaultCurrency?: string;
+  suggestedNumber?: string;
+  creationRequestId?: string;
 }) {
   const ready = useSyncExternalStore(
     subscribeToHydration,
     () => true,
     () => false,
   );
+  const [requestId] = useState(creationRequestId);
+  const [originalSuggestion] = useState(suggestedNumber);
   const action =
     kind === "client"
       ? createClientRecord
@@ -47,7 +53,11 @@ export function ManagementForm({
     name: "",
     billing_email: "",
     external_reference: "",
-    invoice_number: invoice?.invoice_number ?? "",
+    invoice_number: invoice?.invoice_number ?? suggestedNumber,
+    client_mode: clients.some((c) => !c.archived_at) ? "existing" : "new",
+    new_client_name: "",
+    new_client_billing_email: "",
+    new_client_external_reference: "",
     client_id: invoice?.client_id ?? "",
     amount: invoice
       ? amountInput(invoice.total_amount_minor, invoice.currency)
@@ -60,6 +70,20 @@ export function ManagementForm({
     status: invoice?.status ?? "draft",
     description: invoice?.description ?? "",
   });
+  const [clientQuery, setClientQuery] = useState("");
+  const eligible = clients.filter(
+    (c) => !c.archived_at || c.id === invoice?.client_id,
+  );
+  const matches = eligible.filter((c) =>
+    `${c.name} ${c.billing_email ?? ""} ${c.external_reference ?? ""}`
+      .toLowerCase()
+      .includes(clientQuery.toLowerCase()),
+  );
+  const options = eligible.filter(
+    (c) => matches.includes(c) || c.id === values.client_id,
+  );
+  const newClient =
+    kind === "invoice" && !invoice && values.client_mode === "new";
   const change =
     (name: string) =>
     (
@@ -87,7 +111,11 @@ export function ManagementForm({
         id={`${prefix}-${name}`}
         name={name}
         {...props}
-        value={values[name]}
+        value={
+          name === "invoice_number" && state.savedInvoiceNumber
+            ? state.savedInvoiceNumber
+            : values[name]
+        }
         onChange={change(name)}
       />
     </div>
@@ -99,6 +127,21 @@ export function ManagementForm({
       aria-busy={pending || !ready}
       onReset={(event) => event.preventDefault()}
     >
+      {kind === "invoice" && !invoice && (
+        <>
+          <input
+            type="hidden"
+            name="creation_request_id"
+            value={requestId ?? ""}
+          />
+          <input
+            type="hidden"
+            name="auto_number"
+            value={String(values.invoice_number === originalSuggestion)}
+          />
+          <input type="hidden" name="client_mode" value={values.client_mode} />
+        </>
+      )}
       <fieldset disabled={!ready || pending || !!state.message}>
         <legend className="sr-only">
           {kind === "client" ? "Client information" : "Invoice information"}
@@ -130,31 +173,111 @@ export function ManagementForm({
               required: true,
               maxLength: 100,
             })}
-            <div className="form-field">
-              <label htmlFor={`${prefix}-client`}>Client</label>
-              <select
-                id={`${prefix}-client`}
-                name="client_id"
-                value={values.client_id}
-                onChange={change("client_id")}
-                required
+            {!invoice && (
+              <div
+                className="client-mode"
+                role="group"
+                aria-label="Client source"
               >
-                <option value="" disabled>
-                  Choose a client
-                </option>
-                {clients
-                  .filter((c) => !c.archived_at || c.id === invoice?.client_id)
-                  .map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                      {c.external_reference
-                        ? ` · ${c.external_reference}`
-                        : ` · ${c.id.slice(0, 8)}`}
-                      {c.archived_at ? " (archived)" : ""}
+                <button
+                  type="button"
+                  className="logout-button"
+                  aria-pressed={!newClient}
+                  onClick={() =>
+                    setValues((v) => ({ ...v, client_mode: "existing" }))
+                  }
+                >
+                  Use existing client
+                </button>
+                <button
+                  type="button"
+                  className="logout-button"
+                  aria-pressed={newClient}
+                  onClick={() =>
+                    setValues((v) => ({ ...v, client_mode: "new" }))
+                  }
+                >
+                  Create a new client
+                </button>
+              </div>
+            )}
+            {newClient ? (
+              <div className="inline-client">
+                <h3>New client details</h3>
+                {field("new_client_name", "Client name", {
+                  required: true,
+                  maxLength: 200,
+                  autoComplete: "organization",
+                })}
+                {field("new_client_billing_email", "Billing email (optional)", {
+                  type: "email",
+                  maxLength: 320,
+                  autoComplete: "email",
+                })}
+                {field(
+                  "new_client_external_reference",
+                  "Client reference (optional)",
+                  { maxLength: 200 },
+                )}
+                <p>
+                  The client and invoice will be saved together when you create
+                  this invoice.
+                </p>
+              </div>
+            ) : (
+              <>
+                <div className="form-field">
+                  <label htmlFor={`${prefix}-search-clients`}>
+                    Search clients
+                  </label>
+                  <input
+                    id={`${prefix}-search-clients`}
+                    type="search"
+                    value={clientQuery}
+                    onChange={(event) => setClientQuery(event.target.value)}
+                    placeholder="Name, email, or reference"
+                    aria-describedby={`${prefix}-client-results`}
+                  />
+                </div>
+                <p id={`${prefix}-client-results`} role="status">
+                  {matches.length}{" "}
+                  {matches.length === 1 ? "client matches" : "clients match"}
+                  {values.client_id &&
+                  !matches.some((c) => c.id === values.client_id)
+                    ? ". Your selected client is retained."
+                    : "."}
+                </p>
+                <div className="form-field">
+                  <label htmlFor={`${prefix}-client`}>Client</label>
+                  <select
+                    id={`${prefix}-client`}
+                    name="client_id"
+                    value={values.client_id}
+                    onChange={change("client_id")}
+                    required
+                  >
+                    <option value="" disabled>
+                      Choose a client
                     </option>
-                  ))}
-              </select>
-            </div>
+                    {options.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                        {c.external_reference
+                          ? ` · ${c.external_reference}`
+                          : ` · ${c.id.slice(0, 8)}`}
+                        {c.archived_at ? " (archived)" : ""}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                {!eligible.length && (
+                  <p>
+                    No clients yet. Choose “Create a new client” to add one
+                    here.
+                  </p>
+                )}
+              </>
+            )}
             <div className="form-row">
               {field("amount", "Amount", {
                 required: true,

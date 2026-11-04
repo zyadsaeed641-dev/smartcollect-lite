@@ -200,3 +200,56 @@ test("client grouping uses stable IDs, retains clients without invoices and sepa
   assert.equal(groups[1].balances[0].amount, "0");
   assert.deepEqual(groups[2].balances, []);
 });
+
+test("invoice number suggestions handle manual formats, padding and very large suffixes", async () => {
+  const { suggestInvoiceNumber } = await import("../../src/lib/ledger.ts");
+  assert.equal(suggestInvoiceNumber([]), "INV-0001");
+  assert.equal(
+    suggestInvoiceNumber(["INV-0002", "INV-0099", "CUSTOM-900", "INV-0020"]),
+    "INV-0100",
+  );
+  assert.equal(
+    suggestInvoiceNumber(["INV-9007199254740993"]),
+    "INV-9007199254740994",
+  );
+  assert.equal(suggestInvoiceNumber(["INV-" + "9".repeat(96)]), "");
+});
+test("inline creation validates both records and ignores client-supplied company/author/payment fields", async () => {
+  const { validateInvoiceCreation } = await import("../../src/lib/ledger.ts");
+  const input = {
+    ...valid,
+    creation_request_id: id,
+    client_mode: "new",
+    auto_number: "true",
+    new_client_name: " Acme ",
+    new_client_billing_email: "a@example.invalid",
+    new_client_external_reference: "ACME",
+    company_id: id,
+    paid_amount_minor: "99999",
+  };
+  const good = validateInvoiceCreation(form(input));
+  assert.equal(good.new_client.name, "Acme");
+  assert.equal(good.invoice.client_id, null);
+  assert.equal(good.invoice.company_id, undefined);
+  assert.equal(good.invoice.paid_amount_minor, undefined);
+  for (const bad of [
+    { creation_request_id: "invalid" },
+    { new_client_name: "" },
+    { new_client_billing_email: "bad" },
+    { amount: "-1" },
+    { client_mode: "forged" },
+    { auto_number: "maybe" },
+  ])
+    assert.equal(validateInvoiceCreation(form({ ...input, ...bad })), null);
+  assert.equal(
+    validateInvoiceCreation(
+      form({
+        ...valid,
+        creation_request_id: id,
+        client_mode: "existing",
+        auto_number: "false",
+      }),
+    ).invoice.client_id,
+    id,
+  );
+});

@@ -2,7 +2,12 @@
 import { revalidatePath } from "next/cache";
 import { requireWorkspace } from "@/lib/auth/context";
 import { createClient } from "@/lib/supabase/server";
-import { validateClient, validateInvoice, uuid } from "@/lib/ledger";
+import {
+  validateClient,
+  validateInvoice,
+  validateInvoiceCreation,
+  uuid,
+} from "@/lib/ledger";
 import type { FormState } from "@/lib/auth/validation";
 const failed = { error: "We couldn’t save your changes. Please try again." };
 function dbError(code?: string): FormState {
@@ -50,6 +55,42 @@ export async function saveInvoice(
   form: FormData,
 ): Promise<FormState> {
   const { company } = await requireWorkspace();
+  if (id === null) {
+    const creation = validateInvoiceCreation(form);
+    if (!creation)
+      return {
+        error:
+          "Check the invoice number, client details, currency, positive amount, status and dates. The due date must be on or after the issue date; use the currency’s decimal precision.",
+      };
+    try {
+      const db = await createClient({ writable: true });
+      const { data, error } = await db.rpc("create_invoice_with_client", {
+        p_request_id: creation.request_id,
+        p_invoice: creation.invoice,
+        p_new_client: creation.new_client,
+        p_auto_number: creation.auto_number,
+      });
+      if (error) {
+        if (error.code === "22023")
+          return {
+            error:
+              "This creation request has changed or is invalid. Reload to start a new invoice; your previous save will stay intact.",
+          };
+        return dbError(error.code);
+      }
+      if (!data?.[0]) return failed;
+      revalidatePath("/", "layout");
+      return {
+        message: `Invoice created. Number: ${data[0].invoice_number}.`,
+        savedInvoiceNumber: data[0].invoice_number,
+      };
+    } catch {
+      return {
+        error:
+          "We couldn’t confirm the save. Retry with the same details to check it safely; don’t start another invoice.",
+      };
+    }
+  }
   const input = validateInvoice(form);
   if (!input || (id !== null && !uuid(id)))
     return {
@@ -138,5 +179,78 @@ export async function saveInvoice(
     return { message: id ? "Invoice updated." : "Invoice created." };
   } catch {
     return failed;
+  }
+}
+
+export async function markInvoicePaid(
+  id: string,
+  version: string,
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const { company } = await requireWorkspace();
+  if (
+    !uuid(id) ||
+    typeof version !== "string" ||
+    form.get("confirm_paid") !== "yes"
+  )
+    return { error: "Confirm that this invoice has been fully paid." };
+  try {
+    const db = await createClient({ writable: true });
+    const { data: invoice, error } = await db
+      .from("invoices")
+      .select("*")
+      .eq("company_id", company.id)
+      .eq("id", id)
+      .maybeSingle();
+    if (error || !invoice)
+      return { error: "This invoice is unavailable in your active company." };
+    revalidatePath("/", "layout");
+    if (invoice.status === "paid") {
+      revalidatePath("/", "layout");
+      return { message: "Invoice already marked as paid." };
+    }
+    if (invoice.status !== "sent")
+      return { error: "Only a sent invoice can be marked as paid here." };
+    if (invoice.updated_at !== version)
+      return {
+        error:
+          "This invoice changed. Close and reopen its details before marking it as paid.",
+      };
+    const updated = await db
+      .from("invoices")
+      .update({
+        status: "paid",
+        paid_amount_minor: invoice.total_amount_minor,
+        paid_at: new Date().toISOString(),
+      })
+      .eq("company_id", company.id)
+      .eq("id", id)
+      .eq("status", "sent")
+      .eq("updated_at", version)
+      .select("id")
+      .maybeSingle();
+    if (updated.error) return dbError(updated.error.code);
+    if (!updated.data) {
+      const { data: current } = await db
+        .from("invoices")
+        .select("status")
+        .eq("company_id", company.id)
+        .eq("id", id)
+        .maybeSingle();
+      if (current?.status === "paid")
+        return { message: "Invoice already marked as paid." };
+      return {
+        error:
+          "This invoice changed. Close and reopen its details before trying again.",
+      };
+    }
+    revalidatePath("/", "layout");
+    return { message: "Invoice marked as paid. Your balances are up to date." };
+  } catch {
+    return {
+      error:
+        "We couldn’t confirm the payment record. Reopen the invoice to check its status before trying again.",
+    };
   }
 }

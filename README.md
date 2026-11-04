@@ -20,7 +20,7 @@ npm run build
 npm start
 ```
 
-Open the development server at `http://localhost:3001`. The dashboard includes derived invoice totals, working search and status filters, an invoice details dialog, and a filtered empty state. The sidebar links to invoice, follow-up, client and read-only settings pages. Follow-ups are informational; no messages are sent. Dashboard totals and client balances are grouped by currency, with UTC reporting dates. Create a client, then create or edit its invoices using the company-scoped forms. See [Phase 6 client and invoice management](docs/real-client-invoice-management.md) for accounting rules, security, validation and limitations.
+Open the development server at `http://localhost:3001`. The dashboard includes derived invoice totals, working search and status filters, an invoice details dialog, and a filtered empty state. The sidebar links to invoice, follow-up, client and read-only settings pages. Follow-ups are informational; no messages are sent. Dashboard totals and client balances are grouped by currency, with UTC reporting dates. Create an invoice with an inline new client or a searchable existing client, accept/edit the suggested number, and mark sent invoices fully paid from their details. See [Issue #9 changes and required migration](docs/fast-invoice-creation.md). See [Phase 6 client and invoice management](docs/real-client-invoice-management.md) for accounting rules, security, validation and limitations.
 
 ## Structure
 
@@ -63,4 +63,4 @@ The [Supabase schema and security guide](docs/database.md) documents proposed co
 
 See [confirmation, resend and password recovery](docs/authentication-recovery.md) for the current customer flows, supported email templates, exact redirect configuration, local test coverage and known PKCE limitations.
 
-See [Phase 5 authentication](docs/authentication.md) for routes, session verification, company onboarding, environment variables and manual Supabase settings. Both versioned SQL migrations were already manually executed in the cloud project, as reported by the user. **Reconcile verified migration history before any future automated cloud deployment; do not reapply the SQL to resolve the history mismatch.** This phase changes no database schema and executes no remote migrations.
+See [Phase 5 authentication](docs/authentication.md) for routes, session verification, company onboarding, environment variables and manual Supabase settings. The two original SQL migrations were already manually executed in the cloud project, as reported by the user. **Reconcile verified migration history before any future automated cloud deployment; do not reapply the SQL to resolve the history mismatch.** This phase changes no database schema and executes no remote migrations.
