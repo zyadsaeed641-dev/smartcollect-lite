@@ -4,6 +4,7 @@ import { defineConfig } from "@playwright/test";
 // are replaced, skipped or weakened by these component tests.
 export default defineConfig({
   testDir: "./tests/ui",
+  testMatch: "csv-import-ux.spec.ts",
   outputDir: "test-results/csv-ux",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,

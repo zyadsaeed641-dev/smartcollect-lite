@@ -6,6 +6,10 @@ A responsive invoice workspace for small UK web design and marketing agencies. B
 
 Use **Import CSV** beside Create invoice to upload, match columns, review clients/errors, and explicitly confirm ready rows. Includes a sample template, safe retries and skipped-row downloads. [Format, security, retry and rollout guide](docs/csv-import.md). No new migration is required; the owner reports the PR #10 migration is already manually applied. Do not reapply existing cloud migrations.
 
+## Multi-currency dashboard
+
+Choose a currency to see exactly four financial cards. Unpaid currencies are listed first; expand **All currencies** for compact balances, current-month payments and paid invoice history. The company default is used when it has activity, and choices are remembered per user/company in the browser tab. No currencies are combined or converted. See [selection rules, accounting details and exact test results](docs/smart-multi-currency-dashboard.md).
+
 ## Development
 
 Use Node.js 24 and npm. Copy `.env.example` to the ignored `.env.local`, configure the project URL, publishable key and canonical site origin, and complete the [manual Supabase Auth setup](docs/authentication-recovery.md). No secret/service-role key is needed. Missing configuration leaves authentication unavailable and protected routes inaccessible.

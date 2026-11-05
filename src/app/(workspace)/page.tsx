@@ -2,21 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowUpRight,
-  Wallet,
-  Clock3,
-  CircleCheck,
   CalendarDays,
   ArrowRight,
   Sparkles,
   Send,
 } from "lucide-react";
-import { StatCard, EmptyState } from "@/components/ui";
+import { EmptyState } from "@/components/ui";
+import { DashboardFinances } from "@/components/dashboard-finances";
+import { dashboardCurrencies } from "@/lib/dashboard-currencies";
 import { InvoiceTable } from "@/components/invoice-table";
 import { workspaceData } from "@/lib/workspace/queries";
 import {
-  currencySummaries,
-  moneyMinor,
-  invoiceCount,
   todayUTC,
   collectionStatus,
 } from "@/lib/ledger";
@@ -37,17 +33,8 @@ export default async function Dashboard({
     password_reset?: string;
   }>;
 }) {
-  const { company, invoices, clients } = await workspaceData();
+  const { user, company, invoices, clients } = await workspaceData();
   const reportingDate = todayUTC();
-  const reportingMonth = new Intl.DateTimeFormat("en-GB", {
-    month: "long",
-    timeZone: "UTC",
-  }).format(new Date(reportingDate));
-  const summaries = currencySummaries(
-    invoices,
-    reportingDate,
-    company.default_currency,
-  );
   const overdueCount = invoices.filter(
     (i) => collectionStatus(i, reportingDate) === "Overdue",
   ).length;
@@ -88,45 +75,14 @@ export default async function Dashboard({
           }).format(new Date(reportingDate))}
         </div>
       </div>
-      {summaries.map((summary) => (
-        <section
-          key={summary.currency}
-          className="currency-summary"
-          aria-label={`Invoice summary ${summary.currency}`}
-        >
-          <h2 className="currency-heading">{summary.currency}</h2>
-          <div className="stats">
-            <StatCard
-              label="Total outstanding"
-              value={moneyMinor(summary.outstanding.amount, summary.currency)}
-              detail={`Across ${summary.outstanding.count} unpaid ${summary.outstanding.count === 1 ? "invoice" : "invoices"}`}
-              tone="green"
-              icon={Wallet}
-            />
-            <StatCard
-              label="Overdue"
-              value={moneyMinor(summary.overdue.amount, summary.currency)}
-              detail={`${invoiceCount(summary.overdue.count)} ${summary.overdue.count === 1 ? "needs" : "need"} a nudge`}
-              tone="red"
-              icon={Clock3}
-            />
-            <StatCard
-              label="Due soon"
-              value={moneyMinor(summary.dueSoon.amount, summary.currency)}
-              detail={`${invoiceCount(summary.dueSoon.count)} due soon`}
-              tone="amber"
-              icon={CalendarDays}
-            />
-            <StatCard
-              label="Paid this month"
-              value={moneyMinor(summary.paidThisMonth.amount, summary.currency)}
-              detail={`${invoiceCount(summary.paidThisMonth.count)} paid in ${reportingMonth}`}
-              tone="green"
-              icon={CircleCheck}
-            />
-          </div>
-        </section>
-      ))}
+      <DashboardFinances
+        key={`${user.id}:${company.id}`}
+        rows={dashboardCurrencies(invoices, reportingDate, company.default_currency)}
+        defaultCurrency={company.default_currency}
+        userId={user.id}
+        companyId={company.id}
+        asOf={reportingDate}
+      />
       <section className="insight-banner">
         <span className="insight-icon">
           <Sparkles size={22} aria-hidden="true" />

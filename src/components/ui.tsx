@@ -1,4 +1,5 @@
 import { Inbox, ArrowUpRight } from "lucide-react";
+import type { ReactNode } from "react";
 import type { CollectionStatus } from "@/lib/ledger";
 export function StatusBadge({ status }: { status: CollectionStatus }) {
   return (
@@ -36,7 +37,7 @@ export function StatCard({
   icon: Icon,
 }: {
   label: string;
-  value: string;
+  value: ReactNode;
   detail: string;
   tone: string;
   icon: typeof ArrowUpRight;
