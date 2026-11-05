@@ -7,7 +7,6 @@ import {
   Sparkles,
   Send,
 } from "lucide-react";
-import { EmptyState } from "@/components/ui";
 import { DashboardFinances } from "@/components/dashboard-finances";
 import { dashboardCurrencies } from "@/lib/dashboard-currencies";
 import { InvoiceTable } from "@/components/invoice-table";
@@ -127,16 +126,16 @@ export default async function Dashboard({
           <div className="panel-heading">
             <div>
               <h2>
-                <Send size={17} aria-hidden="true" /> Upcoming follow-ups
+                <Send size={17} aria-hidden="true" /> Manual follow-ups
               </h2>
-              <p>Your next gentle nudges, all in one place.</p>
+              <p>A professional reminder, ready when you are.</p>
             </div>
             <span className="subtle-pill">Manual mode</span>
           </div>
-          <EmptyState
-            title="Nothing scheduled. A little breathing room."
-            description="Your scheduled follow-ups will appear here. For now, you’re in control of every conversation."
-          />
+          <div className="dashboard-manual-followups">
+            <p>{overdueCount ? `${overdueCount} overdue ${overdueCount === 1 ? "invoice is" : "invoices are"} ready for a reminder.` : "Nothing overdue. A little breathing room."} You review and send each message yourself.</p>
+            <Link className="text-link" href="/follow-ups">Prepare a reminder <ArrowRight size={16} aria-hidden="true" /></Link>
+          </div>
         </section>
         <section className="balance-card">
           <div className="eyebrow">A HEALTHIER CASH FLOW</div>

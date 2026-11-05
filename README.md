@@ -10,6 +10,10 @@ Use **Import CSV** beside Create invoice to upload, match columns, review client
 
 Choose a currency to see exactly four financial cards. Unpaid currencies are listed first; expand **All currencies** for compact balances, current-month payments and paid invoice history. The company default is used when it has activity, and choices are remembered per user/company in the browser tab. No currencies are combined or converted. See [selection rules, accounting details and exact test results](docs/smart-multi-currency-dashboard.md).
 
+## Manual follow-up messages
+
+Open Follow-ups to prepare a Friendly, Professional or Firm but polite reminder for an unpaid sent invoice. Edit/copy it or open your own email draft, send externally, then explicitly confirm sent to keep company-scoped history. Copying never records delivery. Paid invoices leave the queue but retain their activity. See [the workflow, security and tests](docs/manual-follow-ups.md). **Persistent recording requires the separately reviewed [new SQL deployment](docs/manual-follow-up-deployment.md); it has not been applied to hosted Supabase by this task.** No email provider or extra environment variables are needed.
+
 ## Development
 
 Use Node.js 24 and npm. Copy `.env.example` to the ignored `.env.local`, configure the project URL, publishable key and canonical site origin, and complete the [manual Supabase Auth setup](docs/authentication-recovery.md). No secret/service-role key is needed. Missing configuration leaves authentication unavailable and protected routes inaccessible.
@@ -28,7 +32,7 @@ npm run build
 npm start
 ```
 
-Open the development server at `http://localhost:3001`. The dashboard includes derived invoice totals, working search and status filters, an invoice details dialog, and a filtered empty state. The sidebar links to invoice, follow-up, client and read-only settings pages. Follow-ups are informational; no messages are sent. Dashboard totals and client balances are grouped by currency, with UTC reporting dates. Create an invoice with an inline new client or a searchable existing client, accept/edit the suggested number, and mark sent invoices fully paid from their details. See [Issue #9 changes and required migration](docs/fast-invoice-creation.md). See [Phase 6 client and invoice management](docs/real-client-invoice-management.md) for accounting rules, security, validation and limitations.
+Open the development server at `http://localhost:3001`. The dashboard includes derived invoice totals, working search and status filters, an invoice details dialog, and a filtered empty state. The sidebar links to invoice, follow-up, client and read-only settings pages. Follow-ups prepare manual reminders and keep explicitly confirmed activity; the app sends no messages. Dashboard totals and client balances are grouped by currency, with UTC reporting dates. Create an invoice with an inline new client or a searchable existing client, accept/edit the suggested number, and mark sent invoices fully paid from their details. See [Issue #9 changes and required migration](docs/fast-invoice-creation.md). See [Phase 6 client and invoice management](docs/real-client-invoice-management.md) for accounting rules, security, validation and limitations.
 
 ## Structure
 

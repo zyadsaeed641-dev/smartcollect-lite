@@ -1564,6 +1564,316 @@ summary:focus-visible {
   font-weight: 400;
   letter-spacing: 0;
 }
+.follow-up-manual-note {
+  margin-bottom: 16px;
+  font-size: 14px;
+}
+.follow-up-workspace {
+  padding: 24px;
+  margin-bottom: 20px;
+}
+.follow-up-toolbar,
+.follow-up-card,
+.follow-up-history-list > article,
+.reminder-dialog-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.follow-up-toolbar {
+  align-items: flex-start;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.follow-up-toolbar h2 {
+  margin-bottom: 4px;
+}
+.follow-up-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.follow-up-views button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid #7d8d7b;
+  border-radius: 6px;
+  background: white;
+}
+.follow-up-views button[aria-pressed="true"] {
+  background: var(--green);
+  color: white;
+  border-color: var(--green);
+  font-weight: 600;
+}
+.overdue-list.follow-up-queue {
+  padding: 0;
+  display: grid;
+  gap: 0;
+}
+.follow-up-card {
+  padding: 18px 0;
+  border-top: 1px solid var(--border);
+}
+.follow-up-card h3 {
+  font-size: 16px;
+  margin: 0 0 3px;
+}
+.follow-up-card p,
+.follow-up-activity p,
+.reminder-helper,
+.reminder-limit {
+  font-size: 13px;
+}
+.follow-up-card > div,
+.follow-up-history-list > article > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.follow-up-number {
+  font-weight: 600;
+  color: var(--ink);
+}
+.follow-up-card .follow-up-overdue {
+  color: #97472f;
+  font-weight: 600;
+}
+.follow-up-last {
+  margin-top: 6px;
+}
+.follow-up-card-action {
+  display: grid;
+  gap: 10px;
+  text-align: right;
+  flex-shrink: 0;
+}
+.follow-up-card-action > strong {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.follow-up-card-action > strong > span {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.follow-up-activity {
+  padding: 4px 24px 20px;
+}
+.follow-up-activity > summary,
+.reminder-history > summary,
+.reminder-history-entry > summary {
+  min-height: 44px;
+  padding: 12px 0;
+  cursor: pointer;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.follow-up-activity > summary > span {
+  color: var(--muted);
+  font-weight: 400;
+}
+.follow-up-history-list {
+  max-height: 400px;
+  overflow-y: auto;
+}
+.follow-up-history-list > article {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+.follow-up-history-list h3 {
+  font-size: 14px;
+  margin: 0 0 6px;
+}
+.reminder-dialog {
+  margin: auto;
+  overscroll-behavior: contain;
+  width: min(760px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: white;
+  color: var(--ink);
+}
+.reminder-dialog::backdrop {
+  background: #183a2c66;
+}
+.reminder-dialog > p,
+.reminder-dialog > .form-field,
+.reminder-dialog > .reminder-history,
+.reminder-dialog > .reminder-invoice-context {
+  margin-top: 14px;
+}
+.reminder-dialog-heading h2 {
+  margin: 0;
+  font-size: 22px;
+}
+.reminder-dialog-heading button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.reminder-invoice-context {
+  display: grid;
+  gap: 4px;
+  padding: 14px;
+  border-radius: 8px;
+  background: #f5f8f1;
+  border: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.reminder-invoice-context span {
+  font-size: 13px;
+  color: var(--muted);
+}
+.reminder-recent {
+  padding: 12px;
+  border-left: 3px solid #8e6d35;
+  background: #fcf5e6;
+  color: #675125;
+}
+.reminder-tones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  margin: 18px 0 0;
+  border: 0;
+}
+.reminder-tones legend {
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.reminder-tones label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  border: 1px solid #7d8d7b;
+  border-radius: 6px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+.reminder-tones label:has(input:checked) {
+  color: var(--green);
+  border-color: var(--green);
+  background: #eaf1e8;
+  font-weight: 600;
+}
+.reminder-tones input {
+  accent-color: var(--green);
+}
+.reminder-dialog input,
+.reminder-dialog textarea,
+.reminder-dialog select {
+  font-size: 16px;
+}
+.reminder-dialog textarea {
+  resize: vertical;
+  line-height: 1.6;
+}
+.reminder-dialog input[readonly],
+.reminder-dialog textarea[readonly] {
+  background: #f8faf6;
+}
+.reminder-limit {
+  color: var(--muted);
+  font-weight: 400;
+  display: block;
+}
+.reminder-copy-actions {
+  margin: 14px 0 6px;
+  gap: 10px;
+}
+.reminder-copy-actions button,
+.reminder-copy-actions a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.reminder-record {
+  display: grid;
+  gap: 12px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+.reminder-retry {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  margin-top: 14px;
+  border: 1px solid #a47650;
+  border-radius: 8px;
+  background: #fcf5ec;
+}
+.reminder-retry button {
+  justify-self: start;
+}
+.reminder-record > button {
+  justify-self: start;
+}
+.reminder-recorded {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--green);
+  font-weight: 600;
+}
+.reminder-history {
+  border-top: 1px solid var(--border);
+}
+.reminder-history-entry {
+  margin-top: 10px;
+  padding: 0 12px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.reminder-history-entry p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.reminder-history-entry h3 {
+  font-size: 14px;
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+.reminder-done {
+  margin-top: 16px;
+}
+.dashboard-manual-followups {
+  display: grid;
+  gap: 14px;
+  padding: 0 24px 24px;
+}
+@media (max-width: 650px) {
+  .follow-up-workspace,
+  .reminder-dialog {
+    padding: 16px;
+  }
+  .follow-up-card,
+  .follow-up-history-list > article {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .follow-up-card-action {
+    width: 100%;
+    text-align: left;
+  }
+  .follow-up-activity {
+    padding-inline: 16px;
+  }
+  .reminder-tones {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .reminder-copy-actions > * {
+    width: 100%;
+  }
+}
 .client-card,
 .client-contact {
   overflow-wrap: anywhere;

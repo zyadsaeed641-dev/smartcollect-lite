@@ -7,9 +7,10 @@ import {
   moneyMinor,
   invoiceCount,
   initials,
-  collectionStatus,
   todayUTC,
 } from "@/lib/ledger";
+import { FollowUpsPanel } from "./follow-ups-panel";
+import { followUpData } from "@/lib/workspace/follow-up-queries";
 import { visibleClientReference } from "@/lib/csv-import";
 const titles: Record<string, string> = {
   invoices: "Your invoices",
@@ -28,13 +29,14 @@ export const sectionDescriptions: Record<SectionName, string> = {
   invoices:
     "Find an invoice, check its status, and see what’s still outstanding.",
   "follow-ups":
-    "See overdue invoices and decide which client conversations need a nudge.",
+    "Prepare a polite reminder, send it yourself, then record it here.",
   clients:
     "See each client’s invoice count and outstanding balance at a glance.",
   settings: "Review your company, account details, and workspace settings.",
 };
 export async function WorkspaceSection({ section }: { section: SectionName }) {
-  const { user, company, clients, invoices } = await workspaceData();
+  const followUps = section === "follow-ups" ? await followUpData() : null;
+  const { user, company, clients, invoices } = followUps ?? await workspaceData();
   const asOf = todayUTC();
   return (
     <>
@@ -116,34 +118,7 @@ export async function WorkspaceSection({ section }: { section: SectionName }) {
           </div>
         </>
       ) : section === "follow-ups" ? (
-        <section className="panel">
-          <EmptyState
-            headingLevel={2}
-            title="No follow-ups scheduled"
-            description="Review overdue invoices below. Follow-ups are manual; automated emails are not connected."
-          />
-          <div className="overdue-list">
-            <h2>Ready for a friendly nudge</h2>
-            {invoices
-              .filter((i) => collectionStatus(i, asOf) === "Overdue")
-              .map((i) => (
-                <div key={i.id}>
-                  <span>
-                    {clients.find((c) => c.id === i.client_id)?.name}{" "}
-                    <small>{i.invoice_number}</small>
-                  </span>
-                  <strong>
-                    {moneyMinor(
-                      BigInt(i.total_amount_minor) -
-                        BigInt(i.paid_amount_minor),
-                      i.currency,
-                    )}{" "}
-                    ({i.currency})
-                  </strong>
-                </div>
-              ))}
-          </div>
-        </section>
+        <FollowUpsPanel invoices={invoices} clients={clients} companyName={company.name} activity={followUps?.activity ?? []} historyAvailable={followUps?.historyAvailable ?? false} now={new Date().toISOString()} />
       ) : (
         <section className="panel settings-panel">
           <h2>{company.name}</h2>
