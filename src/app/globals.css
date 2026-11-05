@@ -1636,6 +1636,112 @@ summary:focus-visible {
   display: grid;
   gap: 16px;
 }
+.csv-intro[hidden] {
+  display: none;
+}
+.csv-steps ol {
+  display: flex;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 24px;
+  gap: 8px;
+}
+.csv-steps li {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 2px solid #c8d2c5;
+  color: var(--muted);
+  font-size: 14px;
+}
+.csv-step-number {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border: 1px solid #7d8d7b;
+  border-radius: 50%;
+  font-weight: 600;
+}
+.csv-steps li[aria-current="step"] {
+  border-color: var(--green);
+  color: var(--green);
+  font-weight: 700;
+}
+.csv-steps li[aria-current="step"] .csv-step-number {
+  background: var(--green);
+  border-color: var(--green);
+  color: white;
+}
+.csv-step-done .csv-step-number {
+  background: #eaf1e8;
+  color: var(--green);
+}
+.csv-template {
+  display: grid;
+  gap: 6px;
+  padding: 16px;
+  background: #f8faf6;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.csv-template .text-link {
+  justify-self: start;
+  min-height: 44px;
+}
+.csv-help summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding: 10px 0;
+  font-weight: 600;
+}
+.csv-help p + p {
+  margin-top: 10px;
+}
+.csv-help summary:focus-visible,
+.csv-mapping-details summary:focus-visible,
+.csv-clients summary:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+.csv-help-note {
+  font-size: 13px;
+  color: var(--muted);
+}
+.csv-reassurance {
+  color: var(--green);
+  font-weight: 600;
+}
+.csv-file-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: white;
+}
+.csv-file-summary > div {
+  min-width: 0;
+}
+.csv-file-summary strong,
+.csv-file-summary span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.csv-file-summary span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.csv-file-summary button {
+  flex-shrink: 0;
+}
 .csv-intro p,
 .csv-section > p {
   font-size: 14px;
@@ -1649,30 +1755,16 @@ summary:focus-visible {
 }
 .csv-dropzone {
   display: grid;
+  justify-items: center;
+  text-align: center;
   gap: 10px;
-  padding: 20px;
-  border: 1px dashed #7d8d7b;
+  padding: 28px 20px;
+  border: 2px dashed #7d8d7b;
   background: #f8faf6;
   border-radius: 8px;
 }
-.csv-dropzone label {
-  font-weight: 600;
-}
-.csv-dropzone input {
-  min-width: 0;
-  max-width: 100%;
-  min-height: 44px;
-  font-size: 16px;
-}
-.csv-dropzone input::file-selector-button {
-  min-height: 44px;
-  background: #eaf1e8;
-  border: 1px solid #7d8d7b;
-  padding: 8px 12px;
-  border-radius: 6px;
-  color: var(--ink);
-  margin-right: 12px;
-  cursor: pointer;
+.csv-dropzone:focus-within {
+  border-color: var(--green);
 }
 .csv-dropzone p {
   overflow-wrap: anywhere;
@@ -1709,6 +1801,44 @@ summary:focus-visible {
 .csv-counts strong {
   font-size: 24px;
   font-variant-numeric: tabular-nums;
+}
+.csv-counts > span:first-child {
+  border-color: #7d9d83;
+  background: #f3f7ef;
+}
+.csv-totals {
+  margin-bottom: 16px;
+}
+.csv-totals p {
+  font-weight: 600;
+}
+.csv-totals p span {
+  font-weight: 400;
+  color: var(--muted);
+}
+.csv-totals ul {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.csv-totals li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #f8faf6;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.csv-totals strong {
+  overflow-wrap: anywhere;
+}
+.csv-plan-summary {
+  font-weight: 600;
 }
 .csv-clients {
   margin: 20px 0;
@@ -1758,6 +1888,14 @@ summary:focus-visible {
   display: grid;
   gap: 12px;
   margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+.csv-result-summary {
+  font-weight: 600;
+}
+.csv-result-actions {
+  margin: 16px 0;
 }
 .csv-confirm > button {
   justify-self: start;
@@ -1783,6 +1921,17 @@ summary:focus-visible {
   }
 }
 @media (max-width: 650px) {
+  .csv-file-summary {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .csv-steps ol {
+    margin-bottom: 18px;
+  }
+  .csv-steps li {
+    gap: 6px;
+    font-size: 13px;
+  }
   .csv-intro,
   .csv-section {
     padding: 18px 16px;

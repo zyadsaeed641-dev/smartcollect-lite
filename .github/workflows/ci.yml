@@ -55,6 +55,8 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Check accessibility and desktop/mobile behavior
         run: npm run test:e2e
+      - name: Check isolated CSV import UX and accessibility
+        run: npx playwright test --config playwright.csv-ux.config.ts
       - name: Upload browser test results
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -63,6 +65,9 @@ jobs:
           path: |
             test-results/**/dashboard.png
             test-results/**/invoices.png
+            test-results/csv-ux/**/upload.png
+            test-results/csv-ux/**/preview.png
+            test-results/csv-ux/**/results.png
           retention-days: 7
       - name: Dispose local Auth stack
         if: ${{ always() }}
