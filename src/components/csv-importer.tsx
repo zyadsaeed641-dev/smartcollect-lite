@@ -1,7 +1,7 @@
 "use client";
 import { useId, useRef, useState, useEffect } from "react";
 import Link from "next/link";
-import { Upload, Download, ArrowRight } from "lucide-react";
+import { Upload, Download, ArrowRight, Check } from "lucide-react";
 import {
   previewCsvImport,
   importInvoiceRows,
@@ -21,14 +21,22 @@ import {
   type CsvDocument,
   type ImportPreview,
   type RowResult,
+  type ImportField,
 } from "@/lib/csv-import";
 import { moneyMinor, parseAmount } from "@/lib/ledger";
+
+function friendlyMessage(message: string) {
+  return message === "The client name or email is ambiguous, differs from existing details, or belongs to an archived client. Choose the intended client explicitly."
+    ? "We couldn’t confidently match these client details. Review client matches to choose an existing client or confirm a separate new one."
+    : message;
+}
 export function CsvImporter() {
   const id = useId();
   const [csv, setCsv] = useState("");
   const [filename, setFilename] = useState("");
   const [doc, setDoc] = useState<CsvDocument | null>(null);
   const [mapping, setMapping] = useState<Mapping>({});
+  const [attentionFields, setAttentionFields] = useState<ImportField[]>([]);
   const [choices, setChoices] = useState<Record<string, string>>({});
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -41,9 +49,11 @@ export function CsvImporter() {
   const [progress, setProgress] = useState(0);
   const gate = useRef(false);
   const notice = useRef<HTMLDivElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const mappingHeading = useRef<HTMLHeadingElement>(null);
   const previewHeading = useRef<HTMLHeadingElement>(null);
   const resultHeading = useRef<HTMLHeadingElement>(null);
-  const focusTarget = useRef<"notice" | "preview" | "results" | null>(null);
+  const focusTarget = useRef<"notice" | "mapping" | "preview" | "results" | null>(null);
   const [focusTicket, setFocusTicket] = useState(0);
   const mounted = useRef(true);
   useEffect(() => {
@@ -52,7 +62,7 @@ export function CsvImporter() {
       mounted.current = false;
     };
   }, []);
-  function requestFocus(target: "notice" | "preview" | "results") {
+  function requestFocus(target: "notice" | "mapping" | "preview" | "results") {
     focusTarget.current = target;
     setFocusTicket((n) => n + 1);
   }
@@ -61,6 +71,7 @@ export function CsvImporter() {
     const target = focusTarget.current;
     focusTarget.current = null;
     if (target === "notice") notice.current?.focus();
+    else if (target === "mapping") mappingHeading.current?.focus();
     else if (target === "preview") previewHeading.current?.focus();
     else if (target === "results") resultHeading.current?.focus();
   }, [focusTicket, busy]);
@@ -108,7 +119,10 @@ export function CsvImporter() {
       setCsv(text);
       setDoc(document);
       setFilename(file.name);
-      setMapping(suggestMapping(document.headers));
+      const suggested = suggestMapping(document.headers);
+      setMapping(suggested);
+      setAttentionFields(requiredFields.filter((f) => suggested[f] === undefined));
+      requestFocus("mapping");
     } catch (e) {
       setError(
         e instanceof TypeError
@@ -133,11 +147,12 @@ export function CsvImporter() {
     try {
       const response = await previewCsvImport(csv, mapping, choices);
       if (response.error || !response.preview) {
-        setError(response.error ?? "Could not build the preview.");
+        setError(response.error ?? "We couldn’t prepare your preview. Nothing was saved. Please try again.");
         focusNotice();
         return;
       }
       setPreview(response.preview);
+      setAttentionFields([]);
       setDirty(false);
       requestFocus("preview");
     } catch {
@@ -238,30 +253,61 @@ export function CsvImporter() {
       .length ?? 0;
   const already = results?.filter((r) => r.outcome === "already").length ?? 0;
   const retry = results?.some((r) => r.outcome === "retry");
+  const step = busy === "saving" || results ? 2 : doc ? 1 : 0;
+  const duplicateCount = preview?.rows.filter((r) => r.outcome === "duplicate").length ?? 0;
+  const attentionCount = preview?.rows.filter((r) => r.outcome === "attention").length ?? 0;
+  const skippedCount = preview ? preview.rows.length - preview.plan.length : 0;
+  function columnField(f: ImportField) {
+    const index = mapping[f];
+    const other = index === undefined ? undefined : fields.find((key) => key !== f && mapping[key] === index);
+    const hint = other
+      ? `This column is also used for ${fieldLabels[other].toLowerCase()}. Choose a different column for one of these fields.`
+      : requiredFields.includes(f) && index === undefined
+        ? `Choose the column that contains the ${fieldLabels[f].toLowerCase()} for each invoice.`
+        : "";
+    return (
+      <div className="form-field" key={f}>
+        <label htmlFor={`${id}-${f}`}>
+          {fieldLabels[f]}{requiredFields.includes(f) ? " *" : ""}
+        </label>
+        <select
+          id={`${id}-${f}`}
+          value={index ?? ""}
+          aria-invalid={hint ? true : undefined}
+          aria-describedby={hint ? `${id}-${f}-help` : undefined}
+          onChange={(e) => {
+            const next = { ...mapping };
+            if (e.target.value === "") delete next[f];
+            else next[f] = Number(e.target.value);
+            setMapping(next);
+            setChoices({});
+            setDirty(true);
+            setConfirmed(false);
+          }}
+        >
+          <option value="">{requiredFields.includes(f) ? "Choose a column" : "Not included"}</option>
+          {doc?.headers.map((h, column) => (
+            <option key={column} value={column}>{h || "Untitled"} (column {column + 1})</option>
+          ))}
+        </select>
+        {hint && <p id={`${id}-${f}-help`} className="csv-warning">{hint}</p>}
+      </div>
+    );
+  }
   return (
     <>
-      <section className="panel csv-intro">
-        <div>
-          <h2>Bring your invoices into focus</h2>
-          <p>
-            Upload, check the preview, then confirm. Nothing is saved when you
-            choose a file.
-          </p>
-        </div>
-        <a
-          className="text-link"
-          href="/smartcollect-invoice-template.csv"
-          download
-        >
-          <Download size={17} aria-hidden="true" />
-          Download sample CSV
-        </a>
-        <p>
-          Use comma-separated CSV UTF-8: up to 200 invoices and 256 KB.
-          Required: client, invoice number, amount, currency, issue date, due
-          date and status. Email and description are optional. Dates: YYYY-MM-DD
-          or UK DD/MM/YYYY. Use plain amounts such as 1234.56.
-        </p>
+      <nav className="csv-steps" aria-label="Import progress">
+        <ol>
+          {["Upload", "Review", "Import"].map((label, index) => (
+            <li key={label} aria-current={step === index ? "step" : undefined} className={index < step ? "csv-step-done" : ""}>
+              <span className="csv-step-number" aria-hidden="true">{index < step ? <Check size={16} /> : index + 1}</span>
+              <span>{label}<span className="sr-only">{index < step ? " — completed" : step === index ? " — current step" : ""}</span></span>
+            </li>
+          ))}
+        </ol>
+      </nav>
+      <p className="sr-only" role="status">Step {step + 1} of 3: {["Upload", "Review", "Import"][step]}.</p>
+      <section className="panel csv-intro" hidden={!!doc} aria-label="Upload your CSV">
         <div
           className="csv-dropzone"
           onDragOver={(e) => {
@@ -272,26 +318,52 @@ export function CsvImporter() {
             void choose(e.dataTransfer.files);
           }}
         >
-          <Upload aria-hidden="true" size={24} />
-          <label htmlFor={`${id}-file`}>
-            Choose a CSV file, or drop it here
-          </label>
+          <Upload aria-hidden="true" size={28} />
+          <h2>Drop your CSV file here</h2>
+          <span>or select one from your device</span>
+          <button type="button" className="primary-button" disabled={!!busy} aria-describedby={`${id}-format ${id}-save-note`} onClick={() => fileInput.current?.click()}>Choose CSV file</button>
+          <label className="sr-only" htmlFor={`${id}-file`}>CSV file</label>
           <input
+            ref={fileInput}
             id={`${id}-file`}
             type="file"
+            className="sr-only"
+            tabIndex={-1}
             accept=".csv,text/csv"
+            aria-describedby={`${id}-format ${id}-save-note`}
             disabled={!!busy}
             onChange={(e) => {
               void choose(e.target.files);
               e.target.value = "";
             }}
           />
-          <p>
-            {filename ||
-              "Start with the sample if you’re importing for the first time."}
-          </p>
+          <p id={`${id}-format`}>Comma-separated CSV (UTF-8) · Up to 200 invoices · 256 KB maximum</p>
         </div>
+        <p id={`${id}-save-note`} className="csv-reassurance">Uploading only prepares a preview. Nothing will be saved until you confirm.</p>
+        <div className="csv-template">
+          <p>Not sure how to format your file? Start with our example.</p>
+          <a className="text-link" href="/smartcollect-invoice-template.csv" download>
+            <Download size={17} aria-hidden="true" />Download sample CSV
+          </a>
+          <span className="csv-help-note">Replace the example rows with your own invoices before uploading.</span>
+        </div>
+        <details className="csv-help">
+          <summary>How to export from Excel or Google Sheets</summary>
+          <p><strong>Excel:</strong> Open your invoice sheet, choose File → Save As (or Save a Copy), then select CSV UTF-8 (comma-delimited).</p>
+          <p><strong>Google Sheets:</strong> Open your invoice sheet, then choose File → Download → Comma-separated values (.csv).</p>
+          <p>Export the sheet containing your invoices. Check the preview before importing; you don’t need to change your original spreadsheet.</p>
+        </details>
+        <details className="csv-help">
+          <summary>What to include in your file</summary>
+          <p>Include client name, invoice number, amount, currency, issue date, due date and status. Billing email and description are optional. Including email helps us match clients correctly.</p>
+          <p>Use dates such as 2026-11-30 or 30/11/2026, amounts such as 1234.56, and currency codes such as GBP. Status must be Draft, Sent, Paid or Void.</p>
+          <p>Paid invoices are recorded as fully paid on the day you import. Importing never charges a payment or sends an email.</p>
+        </details>
       </section>
+      {doc && <div className="csv-file-summary">
+        <div><strong>{filename}</strong><span>{doc.records.length} {doc.records.length === 1 ? "invoice row" : "invoice rows"} {results ? "in this file" : "to review"}</span></div>
+        <button type="button" className="logout-button" disabled={!!busy} onClick={() => fileInput.current?.click()}>Choose a different file</button>
+      </div>}
       {error && (
         <div role="alert" ref={notice} tabIndex={-1} className="form-error">
           {error}
@@ -306,66 +378,38 @@ export function CsvImporter() {
               : `Importing invoices… ${progress} of ${preview?.plan.length ?? 0} checked. Keep this page open.`}
         </p>
       )}
-      {doc && (
+      {doc && !results && (
         <section
           className="panel csv-section"
           aria-labelledby={`${id}-mapping`}
         >
-          <h2 id={`${id}-mapping`}>1. Match your columns</h2>
+          <h2 id={`${id}-mapping`} ref={mappingHeading} tabIndex={-1}>Check your columns</h2>
           <p>
-            We suggest clear matches. Missing or ambiguous columns need your
-            choice. Each column can be used once.
+            {mappingError ? "A few columns need your choice before we can prepare a preview." : "Your required columns are matched. You can review your invoices now, or change a match below."}
           </p>
           {doc.warnings.map((warning, index) => (
             <p className="csv-warning" key={index}>
               {warning}
             </p>
           ))}
-          <details className="csv-mapping-details" open={!!mappingError}>
+          {attentionFields.length > 0 && <fieldset disabled={!!busy}>
+            <legend className="sr-only">Columns that need your choice</legend>
+            <div className="csv-mapping">{attentionFields.map(columnField)}</div>
+          </fieldset>}
+          <details className="csv-mapping-details">
             <summary>
-              {mappingError
-                ? "Choose missing or ambiguous columns"
+              {attentionFields.length
+                ? "Other columns — review or change"
                 : "Columns matched automatically — review or change"}
             </summary>
             <fieldset disabled={!!busy || !!results}>
               <legend className="sr-only">CSV column matches</legend>
               <div className="csv-mapping">
-                {fields.map((f) => (
-                  <div className="form-field" key={f}>
-                    <label htmlFor={`${id}-${f}`}>
-                      {fieldLabels[f]}
-                      {requiredFields.includes(f) ? " *" : ""}
-                    </label>
-                    <select
-                      id={`${id}-${f}`}
-                      value={mapping[f] ?? ""}
-                      onChange={(e) => {
-                        const next = { ...mapping };
-                        if (e.target.value === "") delete next[f];
-                        else next[f] = Number(e.target.value);
-                        setMapping(next);
-                        setChoices({});
-                        setDirty(true);
-                        setConfirmed(false);
-                      }}
-                    >
-                      <option value="">
-                        {requiredFields.includes(f)
-                          ? "Choose a column"
-                          : "Not included"}
-                      </option>
-                      {doc.headers.map((h, index) => (
-                        <option key={index} value={index}>
-                          {h || "Untitled"} (column {index + 1})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                ))}
+                {fields.filter((f) => !attentionFields.includes(f)).map(columnField)}
               </div>
             </fieldset>
           </details>
-          {mappingError && <p className="csv-warning">{mappingError}</p>}
+          {mappingError && <p className="csv-warning" role="status">{mappingError}</p>}
           <button
             className="primary-button"
             onClick={() => void review()}
@@ -377,61 +421,53 @@ export function CsvImporter() {
       )}
       {preview && (
         <>
-          <section className="panel csv-section">
+          {!results && <section className="panel csv-section">
             <h2 ref={previewHeading} tabIndex={-1}>
-              2. Review your invoices
+              Review your invoices
             </h2>
             <p>
-              Nothing has been saved. Paid means recorded as fully paid today;
-              it does not charge a payment or send an email. Currencies stay
-              separate.
+              Check what’s ready and resolve any client questions below. Only invoices marked Ready will be imported.
             </p>
             <div className="csv-counts">
-              <span>
-                <strong>{preview.rows.length}</strong>Total rows
-              </span>
               <span>
                 <strong>{preview.plan.length}</strong>Ready to import
               </span>
               <span>
+                <strong>{attentionCount}</strong>Need attention
+              </span>
+              <span>
                 <strong>
-                  {preview.rows.filter((r) => r.outcome === "duplicate").length}
+                  {duplicateCount}
                 </strong>
                 Duplicates
               </span>
               <span>
                 <strong>
-                  {preview.rows.filter((r) => r.outcome === "attention").length}
+                  {preview.rows.length}
                 </strong>
-                Need attention
+                Total rows
               </span>
             </div>
             {totals.size > 0 && (
-              <p>
-                Ready invoice totals (kept separate):{" "}
-                {[...totals]
-                  .map(
-                    ([currency, amount]) =>
-                      `${currency} ${moneyMinor(amount, currency)}`,
-                  )
-                  .join(" · ")}
-              </p>
+              <div className="csv-totals" aria-label="Ready invoice totals by currency">
+                <p>Totals ready to import <span>· Each currency stays separate</span></p>
+                <ul>{[...totals].map(([currency, amount]) => <li key={currency}><span>{currency}</span><strong>{moneyMinor(amount, currency)}</strong></li>)}</ul>
+              </div>
             )}
+            <p className="csv-plan-summary">{preview.plan.length} {preview.plan.length === 1 ? "invoice is" : "invoices are"} ready. {skippedCount ? `${skippedCount} ${skippedCount === 1 ? "row will" : "rows will"} be skipped: ${attentionCount} needing attention and ${duplicateCount} ${duplicateCount === 1 ? "duplicate" : "duplicates"}. You can fix skipped rows and import them later.` : "No rows will be skipped."}</p>
             {preview.blankRows > 0 && (
               <p>{preview.blankRows} empty lines ignored.</p>
             )}
             {preview.groups.length > 0 && (
               <details
-                open={preview.rows.some((r) => r.outcome === "attention")}
+                open={preview.groups.some((group) => !group.choice)}
                 className="csv-clients"
               >
                 <summary>
                   Review client matches ({preview.groups.length})
                 </summary>
                 <p>
-                  We never reuse a client by name alone. Choose an existing
-                  client explicitly, or confirm a separate new client when
-                  details conflict.
+                  Clear matches are already selected. If details don’t match, confirm who the invoices belong to. Existing client details will stay the same.
                 </p>
                 {preview.groups.map((group, index) => (
                   <div className="csv-client-choice form-field" key={group.key}>
@@ -440,10 +476,11 @@ export function CsvImporter() {
                       {group.email ? ` · ${group.email}` : " · no email"} ·{" "}
                       {group.count} {group.count === 1 ? "invoice" : "invoices"}
                     </label>
-                    <p>{group.message}</p>
+                    <p id={`${id}-client-help-${index}`}>{!group.choice && preview.clients.some((c) => c.name.trim().toLowerCase() === group.name.trim().toLowerCase() || (group.email && c.billing_email?.trim().toLowerCase() === group.email.trim().toLowerCase())) ? "We found a similar client in your account. Please confirm whether these invoices belong to that client, or choose a separate new client." : friendlyMessage(group.message)}</p>
                     <select
                       id={`${id}-client-${index}`}
                       value={choices[group.key] ?? group.choice}
+                      aria-describedby={`${id}-client-help-${index}`}
                       disabled={!!busy || !!results}
                       onChange={(e) => {
                         setChoices((c) => ({
@@ -480,6 +517,7 @@ export function CsvImporter() {
               <p className="form-message">
                 Your choices changed. Select “Review import” again to update the
                 preview.
+                <button type="button" className="text-link" disabled={!!busy || !!mappingError} onClick={() => void review()}>Update preview</button>
               </p>
             )}
             <p id={`${id}-scroll-help`} className="csv-scroll-hint">
@@ -538,7 +576,7 @@ export function CsvImporter() {
                               : "Needs attention — skipped"}
                         </strong>
                         {row.messages.map((m, i) => (
-                          <span key={i}>{m}</span>
+                          <span key={i}>{friendlyMessage(m)}</span>
                         ))}
                       </td>
                     </tr>
@@ -558,11 +596,10 @@ export function CsvImporter() {
             )}
             {!results && (
               <div className="csv-confirm">
-                <p>
-                  Ready rows save in small batches. Any row that fails is
-                  reported separately; successful rows stay saved. Duplicate and
-                  attention rows are skipped so you can fix them later.
-                </p>
+                <h3>Ready to import?</h3>
+                <p className="csv-reassurance">Nothing will be saved until you confirm.</p>
+                <p>Only the {preview.plan.length} ready {preview.plan.length === 1 ? "invoice" : "invoices"} will be imported. Existing invoices won’t be changed. Paid invoices will be recorded as fully paid today; no payment or email is sent.</p>
+                {!preview.plan.length && <p className="csv-warning">There’s nothing ready to import yet. Review client matches or download the errors to fix your file.</p>}
                 <label className="paid-confirmation">
                   <input
                     type="checkbox"
@@ -571,8 +608,8 @@ export function CsvImporter() {
                     disabled={!!busy || dirty || !preview.plan.length}
                   />
                   I reviewed this preview and want to import{" "}
-                  {preview.plan.length} invoices, skipping{" "}
-                  {preview.rows.length - preview.plan.length} rows.
+                  {preview.plan.length} {preview.plan.length === 1 ? "invoice" : "invoices"}, skipping{" "}
+                  {skippedCount} {skippedCount === 1 ? "row" : "rows"}.
                 </label>
                 <button
                   className="primary-button"
@@ -584,9 +621,10 @@ export function CsvImporter() {
                   Import {preview.plan.length}{" "}
                   {preview.plan.length === 1 ? "invoice" : "invoices"}
                 </button>
+                <p className="csv-help-note">If a row cannot be saved, we’ll explain why. Other successful rows stay saved.</p>
               </div>
             )}
-          </section>
+          </section>}
           {results && (
             <section
               className="panel csv-section"
@@ -595,17 +633,21 @@ export function CsvImporter() {
               <h2 id={`${id}-result`} ref={resultHeading} tabIndex={-1}>
                 {busy === "saving" ? "Import progress" : "Import results"}
               </h2>
+              {busy !== "saving" && <p className="csv-result-summary">{saved === preview.plan.length && saved > 0 ? "Your invoices are ready to view." : saved > 0 ? "Some invoices are saved. Let’s check the remaining rows." : "No invoices have been confirmed saved yet. Check the details below for your next step."}</p>}
               <p role="status">
                 {saved} of {preview.plan.length} ready{" "}
                 {preview.plan.length === 1 ? "invoice" : "invoices"} confirmed
-                saved. {already} {already === 1 ? "was" : "were"} already
-                imported by this request. {preview.rows.length - saved} rows
-                need checking or were skipped.
+                saved. {already > 0 && `${already} ${already === 1 ? "was" : "were"} already saved from your earlier attempt. `}
+                {preview.rows.length > saved && `${preview.rows.length - saved} ${preview.rows.length - saved === 1 ? "row needs" : "rows need"} checking or ${preview.rows.length - saved === 1 ? "was" : "were"} skipped.`}
               </p>
-              <p>
+              <div className="workspace-actions csv-result-actions">
+                {retry && <button className="primary-button" disabled={!!busy} onClick={() => void save()}>Retry safely</button>}
+                {busy !== "saving" && <Link className="primary-button" href="/invoices">View invoices <ArrowRight size={16} aria-hidden="true" /></Link>}
+              </div>
+              {retry && <p>
                 Keep this page open for safe retries. Starting a new preview
                 checks existing invoice numbers again; it never overwrites them.
-              </p>
+              </p>}
               <ul
                 className="csv-results"
                 tabIndex={0}
@@ -622,26 +664,13 @@ export function CsvImporter() {
                         {r?.message ??
                           (row.outcome === "ready"
                             ? "Not attempted yet."
-                            : row.messages.join(" "))}
+                            : row.messages.map(friendlyMessage).join(" "))}
                       </span>
                     </li>
                   );
                 })}
               </ul>
               <div className="workspace-actions">
-                {retry && (
-                  <button
-                    className="primary-button"
-                    disabled={!!busy}
-                    onClick={() => void save()}
-                  >
-                    Retry safely
-                  </button>
-                )}
-                <Link className="primary-button" href="/invoices">
-                  View imported invoices{" "}
-                  <ArrowRight size={16} aria-hidden="true" />
-                </Link>
                 <button
                   className="logout-button"
                   disabled={!!busy}
@@ -658,6 +687,7 @@ export function CsvImporter() {
                     setConfirmed(false);
                     setChoices({});
                     setDirty(false);
+                    requestFocus("mapping");
                   }}
                 >
                   Start a new preview

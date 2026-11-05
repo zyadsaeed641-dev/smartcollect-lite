@@ -2,14 +2,16 @@
 
 Import CSV sits beside Create invoice on the Invoices page. It is intended for an agency owner moving existing invoice records into SmartCollect, without sending email or taking payments.
 
+The page is headed **Import your invoices** and shows three stages: **Upload → Review → Import**. It stays on one page. Optional help explains exports from Excel and Google Sheets, and the sample reminder asks you to replace its example rows. See [PR #12 UX changes and verification](csv-import-ux.md) for the current interface and test status.
+
 ## How to use it
 
 1. Download the sample CSV, or export your invoices as **CSV UTF-8, comma-separated**. Choose a file or drop it onto the upload area. Uploading only reads the file; it never saves invoices.
-2. Check the suggested column matches. Clear automatic matches are tucked into an expandable section to keep the page short; missing/ambiguous matches open automatically. Common Client/Customer/Company, Invoice Number/Invoice ID/Invoice #, Total/Amount, date, status and email headings are recognised. If two columns could mean the same thing, no column is silently chosen. Select the intended column manually. A column can be used only once.
+2. Check the suggested column matches. Correct matches stay in an expandable section; only required columns needing your choice are shown immediately. Common Client/Customer/Company, Invoice Number/Invoice ID/Invoice #, Total/Amount, date, status and email headings are recognised. If two columns could mean the same thing, no column is silently chosen. Select the intended column manually. A column can be used only once. Your corrections are preserved when the choices collapse after review.
 3. Select **Review import**. The server checks your company’s current clients and invoice numbers. The preview shows every row with its source line, client, invoice, amount/currency, dates, status and plain-English issues. Counts distinguish ready invoices, duplicates and rows needing attention. Invoice totals are shown separately for each currency. The table scrolls rather than making the whole page excessively long.
-4. Review any uncertain client groups. Select the intended existing client or explicitly create one separate new client for that group. Then review again. Existing client details are kept; a CSV email never overwrites an existing billing email. Mapping/client changes invalidate the old confirmation.
+4. Review any uncertain client groups. Select the intended existing client or explicitly create one separate new client for that group. Select **Update preview** beside the changed choices, or **Review import** again. Existing client details are kept; a CSV email never overwrites an existing billing email. Mapping/client changes invalidate the old confirmation.
 5. Tick the confirmation checkbox and select **Import N invoices**. Only ready rows are attempted. The checkbox/button explicitly state how many rows will be skipped. The app reports progress and each row’s outcome. Successful rows remain saved even if another row fails.
-6. Use **View imported invoices**, download skipped/error rows to help fix the original file, or use **Retry safely** when a save could not be confirmed. A new preview checks existing invoice numbers again and never overwrites invoices.
+6. The result replaces the review so you can see what happened straight away. Use **View invoices**, download skipped/error rows to help fix the original file, or use **Retry safely** when a save could not be confirmed. A new preview checks existing invoice numbers again and never overwrites invoices.
 
 Conveniences include the downloadable template, automatic unambiguous mappings, empty/invalid-file guidance, client-group reuse, exact currency-aware validation, source-line error messages, separate-currency preview totals, progress/results, safe retries, downloadable skipped-row reports, and a direct route back to invoices. Controls are labelled and keyboard accessible; preview/results receive focus when ready. Mobile tables and results scroll within bounded regions, with visible swipe/keyboard guidance.
 
@@ -67,7 +69,7 @@ npx supabase test db --local
 
 The managed environment uses installed Chromium through `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium`. Tests cover parsing/mapping/validation, duplicate handling, client ambiguity, multi-invoice grouping across batches, replay/lost-response recovery, races/partial success, forged company/client selectors, unauthenticated denial, formula-safe downloads, persistence, paid status/follow-up exclusion and axe checks at desktop/390px/320px. Existing Auth, invoice-management and SQL/RLS tests remain enabled. TypeScript permits explicit `.ts` imports for the shared parser’s native Node unit tests; production still uses the Next.js bundler.
 
-## Executed validation
+## Executed validation (PR #11)
 
 ESLint, TypeScript type checking and the production build passed. **43 unit tests**, the full **144-test browser/E2E suite** (including 21 new import runs across 1440px, 390px and 320px), and all **141 existing pgTAP RLS/transaction assertions** passed with zero failures or skips. After the final mobile/keyboard guidance and collapsed automatic-mapping refinement, all **21 import browser/accessibility cases** were rerun and passed again. Desktop/mobile previews were captured and visually reviewed with disposable sample records.
 

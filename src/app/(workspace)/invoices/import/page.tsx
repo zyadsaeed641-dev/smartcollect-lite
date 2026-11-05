@@ -16,7 +16,7 @@ export default async function ImportInvoices() {
           <h1>
             Import your invoices<span>.</span>
           </h1>
-          <p>A simple check before anything is saved.</p>
+          <p>Bring invoices from your spreadsheet into one clear workspace.</p>
         </div>
       </div>
       <CsvImporter />

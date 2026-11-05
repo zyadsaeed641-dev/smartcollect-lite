@@ -55,7 +55,7 @@ async function review(page: Page) {
     .getByRole("button", { name: "Review import", exact: true })
     .click();
   await expect(
-    page.getByRole("heading", { name: "2. Review your invoices" }),
+    page.getByRole("heading", { name: "Review your invoices", exact: true }),
   ).toBeFocused();
 }
 async function accessible(page: Page) {
@@ -115,6 +115,7 @@ test("CSV onboarding, 12-row same-client batches, currency precision, persisted 
     "Import your invoices",
   );
   await accessible(page);
+  await expect(page.locator('.csv-steps [aria-current="step"]')).toContainText("Upload");
   const downloadWait = page.waitForEvent("download");
   await page.getByRole("link", { name: "Download sample CSV" }).click();
   const download = await downloadWait;
@@ -145,6 +146,7 @@ test("CSV onboarding, 12-row same-client batches, currency precision, persisted 
     }),
   ).toBeVisible();
   await review(page);
+  await expect(page.locator('.csv-steps [aria-current="step"]')).toContainText("Review");
   await expect(
     page.getByRole("button", { name: "Import 12 invoices", exact: true }),
   ).toBeDisabled();
@@ -161,6 +163,8 @@ test("CSV onboarding, 12-row same-client batches, currency precision, persisted 
     await route.continue();
   });
   await confirm(page, 12);
+  await expect(page.locator('.csv-steps [aria-current="step"]')).toContainText("Import");
+  await expect(page.getByRole("link", { name: "View invoices", exact: true })).toHaveAttribute("href", "/invoices");
   await expect(
     page.getByRole("status").filter({ hasText: "12 of 12 ready invoices" }),
   ).toBeVisible();
