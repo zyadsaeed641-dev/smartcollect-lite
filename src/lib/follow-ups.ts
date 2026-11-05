@@ -9,6 +9,18 @@ export type FollowUpRequest = {
   requestId: string; invoiceId: string; version: string;
   subject: string; body: string; channel: "email" | "manual"; confirmed: true;
 };
+export type FollowUpFailure = { error: string; reviewRequired?: true };
+export function recordingFailure(source: "lookup" | "missing" | "rpc", code?: string): FollowUpFailure {
+  // Only SC001 is raised AFTER the database holds the request lock and proves
+  // this key has no committed record. Missing/denied/invalid are not that proof.
+  if (source === "rpc" && code === "SC001") return {
+    error: "This invoice changed or no longer needs a reminder. Review the latest invoice before confirming again. Your edited message is kept.", reviewRequired: true,
+  };
+  if (source === "missing" || (source === "rpc" && code === "42501")) return {
+    error: "This invoice is unavailable in your active company. Your original request is kept so a retry cannot create a duplicate. Try again when access is restored.",
+  };
+  return { error: "We couldn’t confirm the record. It may already be saved. Retry safely with the same details." };
+}
 export const eligibleReminder = (invoice: Invoice) => invoice.status === "sent" && outstandingMinor(invoice) > 0n;
 export function daysFromDue(due: string, asOf: string) {
   return Math.round((Date.parse(asOf + "T00:00:00Z") - Date.parse(due + "T00:00:00Z")) / 86400000);

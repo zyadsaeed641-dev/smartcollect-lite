@@ -118,7 +118,7 @@ export async function WorkspaceSection({ section }: { section: SectionName }) {
           </div>
         </>
       ) : section === "follow-ups" ? (
-        <FollowUpsPanel invoices={invoices} clients={clients} companyName={company.name} activity={followUps?.activity ?? []} historyAvailable={followUps?.historyAvailable ?? false} now={new Date().toISOString()} />
+        <FollowUpsPanel invoices={invoices} clients={clients} companyName={company.name} recoveryScope={`${user.id}:${company.id}`} activity={followUps?.activity ?? []} historyAvailable={followUps?.historyAvailable ?? false} now={new Date().toISOString()} />
       ) : (
         <section className="panel settings-panel">
           <h2>{company.name}</h2>

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { tones, reminderQueue, dueLabel, eligibleReminder, reminderTemplate, validateFollowUp, messageError, emailDraft, latestActivity, latestReminder, contactAge, recentReminder } from "../../src/lib/follow-ups.ts";
+import { tones, reminderQueue, dueLabel, eligibleReminder, reminderTemplate, validateFollowUp, messageError, emailDraft, latestActivity, latestReminder, contactAge, recentReminder, recordingFailure } from "../../src/lib/follow-ups.ts";
 
 const id = "00000000-0000-4000-8000-000000000001";
 const asOf = "2026-11-05";
@@ -109,4 +109,12 @@ test("recent-contact guidance uses confirmed server history and does not mutate 
   assert.equal(recentReminder("2026-11-02T12:00:00Z", "2026-11-05T12:00:00Z"), false);
   assert.equal(recentReminder("2026-11-06T12:00:00Z", "2026-11-05T12:00:00Z"), false);
   assert.deepEqual(rows, original);
+});
+
+test("only a locked, proven-unused request allows review; lookup and RPC failures retain uncertain submissions", () => {
+  for (const source of ["lookup", "missing", "rpc"])
+    for (const code of [undefined, "57014", "08006", "PGRST000", "42501", "22023", "SC001"])
+      assert.equal(recordingFailure(source, code).reviewRequired, source === "rpc" && code === "SC001" ? true : undefined);
+  assert.match(recordingFailure("lookup", "57014").error, /may already be saved/);
+  assert.match(recordingFailure("missing").error, /original request is kept/);
 });

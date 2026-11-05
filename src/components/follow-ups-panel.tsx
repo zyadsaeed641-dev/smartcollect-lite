@@ -14,14 +14,33 @@ import {
   type ReminderTone, type FollowUpActivity, type FollowUpRequest,
 } from "@/lib/follow-ups";
 import { loadFollowUp, recordFollowUp, type FollowUpContext } from "@/lib/workspace/follow-up-actions";
+import { pendingReminders, keepPendingReminder, clearPendingReminder } from "@/lib/follow-up-pending";
 
 type ComposerHandle = { open: () => void };
-export function FollowUpsPanel({ invoices, clients, companyName, activity, historyAvailable, now }: {
+export function FollowUpsPanel({ invoices, clients, companyName, recoveryScope, activity, historyAvailable, now }: {
   invoices: Invoice[]; clients: Client[]; companyName: string; activity: FollowUpActivity[]; historyAvailable: boolean; now: string;
+  recoveryScope: string;
 }) {
   const [upcoming, setUpcoming] = useState(false);
   const [recorded, setRecorded] = useState<FollowUpActivity[]>([]);
   const [opened, setOpened] = useState<string[]>([]);
+  const [pending, setPending] = useState<FollowUpRequest[]>([]);
+  const [recoveryError, setRecoveryError] = useState(false);
+  const [recoveryReady, setRecoveryReady] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (!active) return;
+      try { setPending(pendingReminders(sessionStorage, recoveryScope)); }
+      catch { setRecoveryError(true); }
+      setRecoveryReady(true);
+    });
+    return () => { active = false; };
+  }, [recoveryScope]);
+  function pendingChanged() {
+    try { setPending(pendingReminders(sessionStorage, recoveryScope)); }
+    catch { setRecoveryError(true); }
+  }
   const composers = useRef(new Map<string, ComposerHandle>());
   const openers = useRef(new Map<string, HTMLButtonElement>());
   const allActivity = [...recorded, ...activity].filter((row, index, items) => items.findIndex((r) => r.id === row.id) === index);
@@ -35,6 +54,7 @@ export function FollowUpsPanel({ invoices, clients, companyName, activity, histo
       return latest(b.id).localeCompare(latest(a.id)) || a.id.localeCompare(b.id);
     });
   function open(invoice: Invoice, opener: HTMLButtonElement) {
+    if (!recoveryReady || recoveryError) return;
     openers.current.set(invoice.id, opener);
     // Mount each visited composer once: closing/switching invoices keeps edited
     // drafts and uncertain request IDs in memory until this page is left.
@@ -48,6 +68,15 @@ export function FollowUpsPanel({ invoices, clients, companyName, activity, histo
   }
   return <>
     <p className="follow-up-manual-note">You send the reminder. We keep the record. Nothing is sent automatically.</p>
+    {!recoveryReady && <p role="status">Checking this tab for pending reminders…</p>}
+    {recoveryError && <p role="alert" className="form-error">We couldn’t recover pending reminders in this tab. Recording is paused to avoid duplicates. Keep this tab open and restore browser storage access, then reload.</p>}
+    {!!pending.length && <section className="panel follow-up-workspace" aria-label="Pending reminder checks">
+      <h2>Check your pending reminder{pending.length === 1 ? "" : "s"}</h2><p>A previous save wasn’t confirmed. Resume it to check safely using the same details.</p>
+      {pending.map((request) => {
+        const invoice = invoices.find((row) => row.id === request.invoiceId);
+        return invoice ? <button key={request.invoiceId} type="button" className="logout-button" onClick={(e) => open(invoice, e.currentTarget)}>Check pending reminder for {invoice.invoice_number}</button> : <p key={request.invoiceId}>A pending invoice is unavailable in this workspace. Its request is kept until access is restored.</p>;
+      })}
+    </section>}
     {!historyAvailable && <p role="alert" className="form-error">Follow-up history is temporarily unavailable. You can prepare a message, but recording stays unavailable until history can be loaded.</p>}
     <section className="panel follow-up-workspace" aria-labelledby="follow-up-queue-heading">
       <div className="follow-up-toolbar">
@@ -67,7 +96,7 @@ export function FollowUpsPanel({ invoices, clients, companyName, activity, histo
               <div><h3>{client?.name ?? "Unavailable client"}</h3><p className="follow-up-number">{invoice.invoice_number}</p><p>Due {reminderDate(invoice.due_on)} <span className={upcoming ? "" : "follow-up-overdue"}>· {dueLabel(invoice.due_on, asOf)}</span></p>
                 <p className="follow-up-last">{last ? `Last recorded ${confirmedReminder(last) ? "reminder" : "activity"} ${contactAge(last.recorded_at, now)}.` : historyAvailable ? "No follow-ups recorded." : "History unavailable."}</p></div>
               <div className="follow-up-card-action"><strong>{moneyMinor(outstandingMinor(invoice), invoice.currency)} <span>{invoice.currency}</span></strong>
-                <button className="primary-button" type="button" aria-label={`Prepare reminder for ${invoice.invoice_number}`} onClick={(e) => open(invoice, e.currentTarget)}>Prepare reminder</button></div>
+                <button className="primary-button" type="button" disabled={!recoveryReady || recoveryError} aria-label={`Prepare reminder for ${invoice.invoice_number}`} onClick={(e) => open(invoice, e.currentTarget)}>Prepare reminder</button></div>
             </article>;
           })}
         </div>}
@@ -84,13 +113,14 @@ export function FollowUpsPanel({ invoices, clients, companyName, activity, histo
     </details>
     {opened.map((invoiceId) => {
       const invoice = invoices.find((row) => row.id === invoiceId);
-      return invoice && <ReminderComposer key={invoiceId} invoice={invoice} companyName={companyName} activity={allActivity} onClose={() => restoreFocus(invoiceId)} onRecorded={(row) => setRecorded((items) => [row, ...items])} ref={(handle) => { if (handle) composers.current.set(invoiceId, handle); else composers.current.delete(invoiceId); }} />;
+      return invoice && <ReminderComposer key={invoiceId} invoice={invoice} companyName={companyName} activity={allActivity} pendingRequest={pending.find((request) => request.invoiceId === invoiceId)} recoveryScope={recoveryScope} recoveryError={recoveryError} onPendingChanged={pendingChanged} onClose={() => restoreFocus(invoiceId)} onRecorded={(row) => setRecorded((items) => [row, ...items])} ref={(handle) => { if (handle) composers.current.set(invoiceId, handle); else composers.current.delete(invoiceId); }} />;
     })}
   </>;
 }
 
-function ReminderComposer({ invoice, companyName, activity, onRecorded, onClose, ref }: {
+function ReminderComposer({ invoice, companyName, activity, pendingRequest, recoveryScope, recoveryError, onPendingChanged, onRecorded, onClose, ref }: {
   invoice: Invoice; companyName: string; activity: FollowUpActivity[];
+  pendingRequest?: FollowUpRequest; recoveryScope: string; recoveryError: boolean; onPendingChanged: () => void;
   onRecorded: (row: FollowUp) => void; onClose: () => void; ref: Ref<ComposerHandle>;
 }) {
   const id = useId();
@@ -99,21 +129,22 @@ function ReminderComposer({ invoice, companyName, activity, onRecorded, onClose,
   const subjectInput = useRef<HTMLInputElement>(null);
   const bodyInput = useRef<HTMLTextAreaElement>(null);
   const feedback = useRef<HTMLParagraphElement>(null);
-  const initialised = useRef(false);
+  const initialised = useRef(!!pendingRequest);
   const loadGate = useRef(false);
   const saveGate = useRef(false);
-  const frozenRef = useRef<FollowUpRequest | null>(null);
+  const frozenRef = useRef<FollowUpRequest | null>(pendingRequest ?? null);
+  const requestId = useRef<string | null>(pendingRequest?.requestId ?? null);
   const [context, setContext] = useState<FollowUpContext | null>(null);
   const [tone, setTone] = useState<ReminderTone>("Friendly");
   const [pendingTone, setPendingTone] = useState<ReminderTone | null>(null);
-  const [subject, setSubject] = useState("");
-  const [body, setBody] = useState("");
-  const [edited, setEdited] = useState(false);
-  const [channel, setChannel] = useState<"email" | "manual">("email");
-  const [confirmed, setConfirmed] = useState(false);
+  const [subject, setSubject] = useState(pendingRequest?.subject ?? "");
+  const [body, setBody] = useState(pendingRequest?.body ?? "");
+  const [edited, setEdited] = useState(!!pendingRequest);
+  const [channel, setChannel] = useState<"email" | "manual">(pendingRequest?.channel ?? "email");
+  const [confirmed, setConfirmed] = useState(!!pendingRequest);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [frozen, setFrozen] = useState(false);
+  const [frozen, setFrozen] = useState(!!pendingRequest);
   const [needsRefresh, setNeedsRefresh] = useState(false);
   const [saved, setSaved] = useState<FollowUp | null>(null);
   const [error, setError] = useState("");
@@ -152,7 +183,7 @@ function ReminderComposer({ invoice, companyName, activity, onRecorded, onClose,
       const next = response.context;
       setContext(older && context ? { ...next, history: [...context.history, ...next.history].filter((row, index, list) => list.findIndex((item) => item.id === row.id) === index) } : next);
       setNeedsRefresh(false);
-      if (!older) setConfirmed(false);
+      if (!older && !frozenRef.current) setConfirmed(false);
       if (!initialised.current) {
         applyTemplate("Friendly", next); initialised.current = true;
         if (!emailDraft(next.client.billing_email, "test", "test").href) setChannel("manual");
@@ -166,7 +197,7 @@ function ReminderComposer({ invoice, companyName, activity, onRecorded, onClose,
   useImperativeHandle(ref, () => ({ open() {
     if (!dialog.current?.open) dialog.current?.showModal();
     closeButton.current?.focus();
-    if (!frozenRef.current && !saved) void refresh();
+    if (!context || (!frozenRef.current && !saved)) void refresh();
   } }));
   function close() { dialog.current?.close(); onClose(); }
   async function copy(part: "subject" | "message") {
@@ -178,16 +209,25 @@ function ReminderComposer({ invoice, companyName, activity, onRecorded, onClose,
     }
   }
   async function record() {
-    if (saveGate.current || loadGate.current || saved || !context || !confirmed || needsRefresh || context.historyError || (stale && !frozenRef.current)) return;
+    if (saveGate.current || loadGate.current || saved || !context || !confirmed || needsRefresh || context.historyError || recoveryError || (stale && !frozenRef.current)) return;
     if (invalid && !frozenRef.current) { setError(invalid); focus("feedback"); return; }
-    const request = frozenRef.current ?? { requestId: crypto.randomUUID(), invoiceId: invoice.id, version: current.updated_at, subject, body, channel, confirmed: true as const };
+    requestId.current ??= crypto.randomUUID();
+    const request = frozenRef.current ?? { requestId: requestId.current, invoiceId: invoice.id, version: current.updated_at, subject, body, channel, confirmed: true as const };
+    // Persist before attempting the write. If storage is unavailable, fail
+    // closed: a reload must never silently turn an uncertain save into a new ID.
+    try { keepPendingReminder(sessionStorage, recoveryScope, request); onPendingChanged(); }
+    catch { setError("We couldn’t keep this request safely in your tab. No new request was submitted. An earlier attempt may already be saved. Restore browser storage access and try again."); focus("feedback"); return; }
     frozenRef.current = request; setFrozen(true); saveGate.current = true; setSaving(true); setError(""); setMessage("");
     try {
       const result = await recordFollowUp(request);
       if (!result.record) {
         setError(result.error ?? "Save not confirmed. Retry safely with the same details.");
-        if (result.definitive) { frozenRef.current = null; setFrozen(false); setConfirmed(false); setNeedsRefresh(true); }
+        // The database alone can prove the key unused. Refreshing a rejected
+        // draft still reuses its operation ID; uncertain payloads stay frozen.
+        if (result.reviewRequired) { frozenRef.current = null; setFrozen(false); setConfirmed(false); setNeedsRefresh(true); }
       } else {
+        try { clearPendingReminder(sessionStorage, recoveryScope, request); onPendingChanged(); }
+        catch { /* A retained key only replays this known successful record. */ }
         frozenRef.current = null; setFrozen(false);
         setSaved(result.record); setMessage("Reminder recorded as sent. This is your record, not a delivery receipt.");
         setContext((ctx) => ctx ? { ...ctx, now: result.record!.recorded_at, history: [result.record!, ...ctx.history].filter((row, index, list) => list.findIndex((item) => item.id === row.id) === index) } : ctx);
@@ -210,7 +250,8 @@ function ReminderComposer({ invoice, companyName, activity, onRecorded, onClose,
     {(error || message || (!eligible && context)) && <p ref={feedback} tabIndex={-1} className={error ? "form-error" : "form-message"} role={error ? "alert" : "status"}>{error || message || "This invoice does not need a payment reminder. Its recorded history is kept below."}</p>}
     {loading && <p role="status">Loading invoice and recorded activity…</p>}
     {saving && <p role="status">Recording your sent confirmation…</p>}
-    {frozen && !saving && !saved && <div className="reminder-retry"><p>Your record is not confirmed yet. Details are kept unchanged so you can check it safely.</p><button type="button" className="primary-button" disabled={loading} onClick={() => void record()}>Retry record safely</button></div>}
+    {frozen && !saving && !saved && <div className="reminder-retry"><p>Your record is not confirmed yet. Details are kept unchanged so you can check it safely.</p><button type="button" className="primary-button" disabled={loading || needsRefresh || !!context?.historyError || recoveryError} onClick={() => void record()}>Retry record safely</button>
+      {context && (needsRefresh || context.historyError) && <button type="button" className="logout-button" disabled={loading} onClick={() => void refresh()}>Reload invoice and history</button>}</div>}
     {context && (needsRefresh || context.historyError || (stale && !saved)) && !frozen && <button type="button" className="logout-button" disabled={loading || saving} onClick={() => void refresh()}>Review latest invoice and history</button>}
     {!context && !loading && <button type="button" className="primary-button" onClick={() => void refresh()}>Try loading again</button>}
     {context && <>
@@ -233,11 +274,11 @@ function ReminderComposer({ invoice, companyName, activity, onRecorded, onClose,
           <h3>Sent it yourself?</h3><p>Record it only after you’ve sent it. Copying or opening a draft does not count as sending.</p>
           <div className="form-field"><label htmlFor={`${id}-channel`}>How did you send it?</label><select id={`${id}-channel`} value={channel} disabled={locked || loading || needsRefresh || stale} onChange={(e) => { setChannel(e.target.value as "email" | "manual"); setConfirmed(false); }}><option value="email">Email</option><option value="manual">Another manual channel</option></select></div>
           <label className="paid-confirmation"><input type="checkbox" checked={confirmed} disabled={locked || loading || !!context.historyError || needsRefresh || stale} onChange={(e) => setConfirmed(e.target.checked)} />I confirm I sent this exact subject and message myself</label>
-          {(!frozen || saving) && <button type="button" className="primary-button" disabled={saving || loading || !confirmed || !!context.historyError || needsRefresh || (stale && !frozen) || (!!invalid && !frozen)} onClick={() => void record()}>{saving ? "Recording…" : "Mark as sent"}</button>}
+          {(!frozen || saving) && <button type="button" className="primary-button" disabled={saving || loading || !confirmed || !!context.historyError || needsRefresh || recoveryError || (stale && !frozen) || (!!invalid && !frozen)} onClick={() => void record()}>{saving ? "Recording…" : "Mark as sent"}</button>}
         </section>}
         </>}
         {saved && <p className="reminder-recorded"><Check size={17} aria-hidden="true" />Recorded {historyDate(saved.recorded_at)} (UK time). You can close this reminder.</p>}
-        {saved && eligible && <button type="button" className="logout-button" disabled={loading || saving} onClick={() => { setSaved(null); frozenRef.current = null; setFrozen(false); setConfirmed(false); setError(""); setMessage(""); initialised.current = false; void refresh(); }}>Prepare another reminder</button>}
+        {saved && eligible && <button type="button" className="logout-button" disabled={loading || saving} onClick={() => { setSaved(null); frozenRef.current = null; requestId.current = null; setFrozen(false); setConfirmed(false); setError(""); setMessage(""); initialised.current = false; void refresh(); }}>Prepare another reminder</button>}
       </>}
       <details className="reminder-history" open={!eligible || !!saved}><summary>Recorded activity ({context.history.length}{context.next ? "+" : ""})</summary><p>UK time. These are manual records, not delivery confirmations.</p>
         {!context.history.length && !context.historyError && <p>No follow-ups recorded for this invoice.</p>}

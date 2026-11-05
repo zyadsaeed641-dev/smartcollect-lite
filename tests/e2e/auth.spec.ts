@@ -11,6 +11,11 @@ import {
 
 async function accessible(page: Page) {
   await expect(page.locator(".auth-panel h1")).toBeVisible();
+  // Auth responses can stream metadata after form feedback appears. Require
+  // the completed form and branded document title before the full axe scan.
+  if (await page.locator(".auth-form").count())
+    await expect(page.locator(".auth-form")).toHaveAttribute("aria-busy", "false");
+  await expect(page).toHaveTitle(/SmartCollect Lite/);
   const result = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"])
     .analyze();

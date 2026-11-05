@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { requireWorkspace } from "@/lib/auth/context";
 import { createClient } from "@/lib/supabase/server";
 import { uuid } from "@/lib/ledger";
-import { validateFollowUp, validTimestamp, type FollowUpCursor } from "@/lib/follow-ups";
+import { validateFollowUp, validTimestamp, recordingFailure, type FollowUpFailure, type FollowUpCursor } from "@/lib/follow-ups";
 import type { Client, FollowUp, Invoice } from "@/lib/supabase/database";
 
 export type FollowUpContext = {
@@ -39,22 +39,21 @@ export async function loadFollowUp(invoiceId: string, cursor: FollowUpCursor | n
   }
 }
 
-export async function recordFollowUp(value: unknown): Promise<{ record?: FollowUp; error?: string; definitive?: boolean }> {
+export async function recordFollowUp(value: unknown): Promise<{ record: FollowUp; error?: never; reviewRequired?: never } | FollowUpFailure & { record?: never }> {
   const { company } = await requireWorkspace();
   const input = validateFollowUp(value);
-  if (!input) return { error: "Confirm that you sent this reminder, with a valid subject, message and channel.", definitive: true };
+  if (!input) return { error: "Confirm that you sent this reminder, with a valid subject, message and channel. Your original request is kept." };
   try {
     const db = await createClient({ writable: true });
     const { data: invoice, error: invoiceError } = await db.from("invoices").select("id").eq("company_id", company.id).eq("id", input.invoiceId).maybeSingle();
-    if (invoiceError || !invoice) return { error: "This invoice is unavailable in your active company.", definitive: true };
+    if (invoiceError) return recordingFailure("lookup", invoiceError.code);
+    if (!invoice) return recordingFailure("missing");
     const { data, error } = await db.rpc("record_manual_follow_up", {
       p_request_id: input.requestId, p_invoice_id: input.invoiceId, p_invoice_version: input.version,
       p_subject: input.subject, p_body: input.body, p_channel: input.channel, p_confirmed: input.confirmed,
     });
     if (error) {
-      if (error.code === "22023") return { error: "This invoice or recording request changed. Review the latest invoice before confirming again. Your edited message is kept.", definitive: true };
-      if (error.code === "42501") return { error: "This invoice is unavailable in your active company.", definitive: true };
-      return { error: "We couldn’t confirm the record. Keep this reminder open and retry safely with the same details." };
+      return recordingFailure("rpc", error.code);
     }
     if (!data?.[0]) return { error: "The record was not confirmed. Retry safely with the same details." };
     revalidatePath("/follow-ups");

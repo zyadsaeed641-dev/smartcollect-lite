@@ -40,7 +40,7 @@ select is((select count(*) from public.follow_up_history where request_id is not
 select throws_ok($q$select * from public.record_manual_follow_up('91000000-0000-4000-8000-000000000001',pg_temp.ff('SENT'),now(),'Changed','Changed body','email',true)$q$,'22023',null,'retry cannot silently change message');
 select throws_ok($q$select * from public.record_manual_follow_up('91000000-0000-4000-8000-000000000002',pg_temp.ff('SENT'),now(),'Subject','Body','email',false)$q$,'22023',null,'confirmation is mandatory');
 select throws_ok($q$select * from public.record_manual_follow_up('91000000-0000-4000-8000-000000000002',pg_temp.ff('SENT'),now(),'Subject','Body','email',null)$q$,'22023',null,'null confirmation denied');
-select throws_ok($q$select * from public.record_manual_follow_up('91000000-0000-4000-8000-000000000002',pg_temp.ff('SENT'),now()-interval '1 day','Subject','Body','email',true)$q$,'22023',null,'stale invoice version denied');
+select throws_ok($q$select * from public.record_manual_follow_up('91000000-0000-4000-8000-000000000002',pg_temp.ff('SENT'),now()-interval '1 day','Subject','Body','email',true)$q$,'SC001',null,'stale invoice version denied');
 select throws_ok($q$select * from public.record_manual_follow_up(null,pg_temp.ff('SENT'),now(),'Subject','Body','email',true)$q$,'22023',null,'missing retry key denied');
 select throws_ok($q$select * from public.record_manual_follow_up('91000000-0000-4000-8000-000000000002',pg_temp.ff('SENT'),now(),repeat('a',201),'Body','email',true)$q$,'22023',null,'long subject denied');
 select throws_ok($q$select * from public.record_manual_follow_up('91000000-0000-4000-8000-000000000002',pg_temp.ff('SENT'),now(),E'Bad\nSubject','Body','email',true)$q$,'22023',null,'subject header injection denied');
@@ -48,9 +48,26 @@ select throws_ok($q$select * from public.record_manual_follow_up('91000000-0000-
 select throws_ok($q$select * from public.record_manual_follow_up('91000000-0000-4000-8000-000000000002',pg_temp.ff('SENT'),now(),'Subject',E' \n\t ','email',true)$q$,'22023',null,'whitespace-only body denied');
 select throws_ok($q$select * from public.record_manual_follow_up('91000000-0000-4000-8000-000000000002',pg_temp.ff('SENT'),now(),'Subject','Bad'||chr(1),'email',true)$q$,'22023',null,'unsupported body controls denied');
 select throws_ok($q$select * from public.record_manual_follow_up('91000000-0000-4000-8000-000000000002',pg_temp.ff('SENT'),now(),'Subject','Body','phone',true)$q$,'22023',null,'only supported manual message channels accepted');
-select throws_ok($q$select * from public.record_manual_follow_up('91000000-0000-4000-8000-000000000002',pg_temp.ff('PAID'),now(),'Subject','Body','email',true)$q$,'22023',null,'new reminder for paid invoice denied');
-select throws_ok($q$select * from public.record_manual_follow_up('91000000-0000-4000-8000-000000000002',pg_temp.ff('DRAFT'),now(),'Subject','Body','email',true)$q$,'22023',null,'new reminder for draft denied');
-select throws_ok($q$select * from public.record_manual_follow_up('91000000-0000-4000-8000-000000000002',pg_temp.ff('VOID'),now(),'Subject','Body','email',true)$q$,'22023',null,'new reminder for void denied');
+select throws_ok($q$select * from public.record_manual_follow_up('91000000-0000-4000-8000-000000000002',pg_temp.ff('PAID'),now(),'Subject','Body','email',true)$q$,'SC001',null,'new reminder for paid invoice denied');
+select throws_ok($q$select * from public.record_manual_follow_up('91000000-0000-4000-8000-000000000002',pg_temp.ff('DRAFT'),now(),'Subject','Body','email',true)$q$,'SC001',null,'new reminder for draft denied');
+select throws_ok($q$select * from public.record_manual_follow_up('91000000-0000-4000-8000-000000000002',pg_temp.ff('VOID'),now(),'Subject','Body','email',true)$q$,'SC001',null,'new reminder for void denied');
+-- An otherwise valid same-company record must NOT bypass confirmation/version.
+select ok(not has_column_privilege('authenticated','public.follow_up_history','subject','INSERT'),'API cannot insert subject');
+select ok(not has_column_privilege('authenticated','public.follow_up_history','request_id','INSERT'),'API cannot insert a confirmation key');
+select throws_ok($q$insert into public.follow_up_history(company_id,invoice_id,channel,outcome,note,subject,request_id) values(pg_temp.ff('a'),pg_temp.ff('SENT'),'email','sent','Body','Fake confirmed','91000000-0000-4000-8000-000000000003')$q$,'42501',null,'direct valid typed INSERT cannot bypass confirmation or version checks');
+select throws_ok($q$insert into public.follow_up_history(company_id,invoice_id,channel,outcome,note) values(pg_temp.ff('a'),pg_temp.ff('SENT'),'email','sent','Fake legacy sent')$q$,'42501',null,'null metadata cannot disguise a new sent confirmation as legacy');
+select throws_ok($q$set local role smartcollect_follow_up_writer$q$,'42501',null,'authenticated cannot assume the RPC owner role');
+select lives_ok($q$insert into public.follow_up_history(company_id,invoice_id,channel,outcome,note) values(pg_temp.ff('a'),pg_temp.ff('DRAFT'),'phone','failed','Legitimate legacy failed attempt')$q$,'legacy failed-attempt logging is preserved');
+-- Even accidental re-granting of metadata columns cannot defeat the trigger.
+reset role;
+grant insert(subject,request_id) on public.follow_up_history to authenticated;
+set local role authenticated;
+set local app.confirmed='true';
+set local app.invoice_version='2026-01-01';
+select throws_ok($q$insert into public.follow_up_history(company_id,invoice_id,channel,outcome,note,subject,request_id) values(pg_temp.ff('a'),pg_temp.ff('SENT'),'email','sent','Body','Spoofed flags','91000000-0000-4000-8000-000000000003')$q$,'42501',null,'caller-controlled flags and broadened grants cannot impersonate the controlled path');
+reset role;
+revoke insert(subject,request_id) on public.follow_up_history from authenticated;
+set local role authenticated;
 select throws_ok($q$insert into public.follow_up_history(company_id,invoice_id,channel,outcome,note,subject,request_id,occurred_at) values(pg_temp.ff('a'),pg_temp.ff('SENT'),'email','sent','Body','Subject','91000000-0000-4000-8000-000000000003',now()-interval '1 day')$q$,'42501',null,'direct typed insert cannot forge occurrence time');
 select throws_ok($q$insert into public.follow_up_history(company_id,invoice_id,channel,outcome,note,subject,request_id,recorded_at) values(pg_temp.ff('a'),pg_temp.ff('SENT'),'email','sent','Body','Subject','91000000-0000-4000-8000-000000000003',now()-interval '1 day')$q$,'42501',null,'recorded timestamp column remains inaccessible');
 select throws_ok($q$insert into public.follow_up_history(company_id,invoice_id,channel,outcome,note,subject,request_id,recorded_by) values(pg_temp.ff('a'),pg_temp.ff('SENT'),'email','sent','Body','Subject','91000000-0000-4000-8000-000000000003','00000000-0000-4000-8000-000000000192')$q$,'42501',null,'actor cannot be forged');
@@ -59,7 +76,7 @@ select throws_ok($q$delete from public.follow_up_history where id=pg_temp.ff('re
 update public.invoices set status='paid',paid_amount_minor=10000,paid_at=now() where id=pg_temp.ff('SENT');
 select is((select id from public.record_manual_follow_up('91000000-0000-4000-8000-000000000001',pg_temp.ff('SENT'),now(),'Edited subject',E'Hello O’Neil,\n\nThe remaining balance is £80.00. <b>Plain text</b>','email',true)),pg_temp.ff('record'),'lost-response replay still recovers original record after payment');
 select is((select count(*) from public.follow_up_history where invoice_id=pg_temp.ff('SENT')),2::bigint,'paid invoice retains legacy and confirmed history');
-select is((select note from public.follow_up_history where request_id is null),'Legacy note stays intact','legacy record not rewritten');
+select is((select note from public.follow_up_history where invoice_id=pg_temp.ff('SENT') and request_id is null),'Legacy note stays intact','legacy record not rewritten');
 reset role;
 update public.company_memberships set created_at=now()-interval '1 minute' where company_id=pg_temp.ff('a');
 set local role authenticated;
@@ -97,7 +114,44 @@ set local role anon;
 select throws_ok($q$select * from public.record_manual_follow_up('91000000-0000-4000-8000-000000000004',pg_temp.ff('b-invoice'),now(),'Anonymous','Body','email',true)$q$,'42501',null,'anonymous RPC denied');
 select throws_ok($q$select * from public.follow_up_history$q$,'42501',null,'anonymous history reads denied');
 reset role;
-select is((select prosecdef from pg_proc where oid='public.record_manual_follow_up(uuid,uuid,timestamptz,text,text,public.follow_up_channel,boolean)'::regprocedure),false,'recording RPC is security invoker and retains RLS');
+select ok((select prosecdef and pg_get_userbyid(proowner)='smartcollect_follow_up_writer'
+  and 'search_path=""'=any(proconfig) and 'row_security=on'=any(proconfig)
+  from pg_proc where oid='public.record_manual_follow_up(uuid,uuid,timestamptz,text,text,public.follow_up_channel,boolean)'::regprocedure),
+  'RPC uses only the dedicated RLS-bound owner, empty search path and forced row security');
+select ok((select not rolcanlogin and not rolsuper and not rolbypassrls and not rolcreaterole and not rolcreatedb and not rolreplication
+  from pg_roles where rolname='smartcollect_follow_up_writer'),'writer has no login, superuser, bypass or role-management powers');
+select ok(not exists(select 1 from pg_class where relname in ('company_memberships','invoices','follow_up_history') and relowner='smartcollect_follow_up_writer'::regrole),'writer owns no application table');
+select ok(not pg_has_role('authenticated','smartcollect_follow_up_writer','MEMBER') and not pg_has_role('anon','smartcollect_follow_up_writer','MEMBER') and not pg_has_role('authenticator','smartcollect_follow_up_writer','MEMBER') and not pg_has_role('service_role','smartcollect_follow_up_writer','MEMBER'),'API roles cannot inherit or SET ROLE to the writer');
+select ok(not pg_has_role('smartcollect_follow_up_writer','authenticated','MEMBER'),'writer cannot inherit broad authenticated policies or privileges');
+select ok(not has_schema_privilege('smartcollect_follow_up_writer','public','CREATE'),'writer cannot create or replace public functions');
+select ok(not has_column_privilege('smartcollect_follow_up_writer','public.invoices','paid_at','UPDATE')
+  and not has_column_privilege('smartcollect_follow_up_writer','public.invoices','paid_amount_minor','UPDATE')
+  and not has_column_privilege('smartcollect_follow_up_writer','public.invoices','status','UPDATE'),'writer cannot update payment or invoice status fields');
+select ok(not has_table_privilege('smartcollect_follow_up_writer','public.follow_up_history','UPDATE')
+  and not has_table_privilege('smartcollect_follow_up_writer','public.follow_up_history','DELETE'),'writer cannot change or delete history');
+select ok(not has_column_privilege('smartcollect_follow_up_writer','public.follow_up_history','recorded_at','INSERT')
+  and not has_column_privilege('smartcollect_follow_up_writer','public.follow_up_history','recorded_by','INSERT')
+  and not has_column_privilege('smartcollect_follow_up_writer','public.follow_up_history','occurred_at','INSERT'),'writer cannot override server audit defaults');
+select is((select count(*) from pg_policies where 'smartcollect_follow_up_writer'=any(roles)),5::bigint,'dedicated writer policies cover membership, invoice locks and history');
+select ok(not has_function_privilege('anon','public.record_manual_follow_up(uuid,uuid,timestamptz,text,text,public.follow_up_channel,boolean)','EXECUTE'),'anonymous RPC execution remains denied');
+
 select is((select relrowsecurity from pg_class where oid='public.follow_up_history'::regclass),true,'history RLS remains enabled');
+select ok((select not prosecdef and prosqlbody is not null and 'search_path=""'=any(proconfig)
+  from pg_proc where oid='private.follow_up_actor()'::regprocedure),'Auth identity bridge is parsed SQL and security invoker, with no elevated access');
+select ok(not has_function_privilege('authenticated','private.follow_up_actor()','EXECUTE')
+  and not has_function_privilege('anon','private.follow_up_actor()','EXECUTE'),'private identity bridge is not callable by API roles');
+set local role authenticated;
+set local request.jwt.claims='{"role":"authenticated"}';
+select throws_ok($q$select * from public.record_manual_follow_up('91000000-0000-4000-8000-000000000004',pg_temp.ff('SENT'),now(),'No identity','Body','email',true)$q$,'42501',null,'authenticated role without a real Auth subject cannot record');
+reset role;
+-- A restrictive writer-only policy simulates a future RLS denial. A broad
+-- postgres-owned definer would bypass it and make this assertion fail.
+create policy follow_up_test_deny_writer on public.invoices as restrictive
+  for select to smartcollect_follow_up_writer using(false);
+set local role authenticated;
+set local request.jwt.claims='{"sub":"00000000-0000-4000-8000-000000000191","role":"authenticated"}';
+select throws_ok($q$select * from public.record_manual_follow_up('91000000-0000-4000-8000-000000000001',pg_temp.ff('SENT'),now(),'Edited subject',E'Hello O’Neil,\n\nThe remaining balance is £80.00. <b>Plain text</b>','email',true)$q$,'42501',null,'RPC cannot bypass a restrictive RLS policy even on a committed retry');
+reset role;
+drop policy follow_up_test_deny_writer on public.invoices;
 select * from finish();
 rollback;

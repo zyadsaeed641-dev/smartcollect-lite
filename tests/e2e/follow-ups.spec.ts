@@ -3,6 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { randomUUID } from "node:crypto";
 import { registerAccount } from "./auth-helpers";
 import { dayOffset } from "./ledger-helpers";
+import { blockInvoiceLookup } from "./local-invoice-lookup-fault";
 type Account = Awaited<ReturnType<typeof registerAccount>>;
 async function seed(account: Account, name = "Reminder customer", email: string | null = "billing@example.invalid") {
   const client = await account.client.from("clients").insert({ company_id: account.companyId, name, billing_email: email }).select("*").single();
@@ -212,17 +213,30 @@ test("stale invoice refusal preserves edits and requires a fresh review before r
   const account = await registerAccount({ company: true }); await context.addCookies(account.cookies());
   const invoice = await seed(account); const original = await invoice(); await page.goto("/follow-ups"); await prepare(page);
   await body(page).fill("My edits must not disappear.");
+  const submissions: Record<string, unknown>[] = [];
+  page.on("request", (request) => { if (recordRequest(request)) submissions.push(actionArgs(request)![0] as Record<string, unknown>); });
   const updated = await account.client.from("invoices").update({ total_amount_minor: 20000 }).eq("id", original.id); expect(updated.error).toBeNull();
   await confirm(page); await dialog(page).getByRole("button", { name: "Mark as sent", exact: true }).click();
   await expect(dialog(page).getByRole("alert")).toContainText("changed"); await expect(body(page)).toHaveValue("My edits must not disappear.");
   expect((await account.client.from("follow_up_history").select("id")).data).toEqual([]);
+  await page.reload();
+  await page.getByRole("button", { name: "Check pending reminder for REM-1", exact: true }).click();
+  await expect(dialog(page).getByRole("button", { name: "Retry record safely", exact: true })).toBeEnabled();
+  await dialog(page).getByRole("button", { name: "Retry record safely", exact: true }).click();
+  await expect(dialog(page).getByRole("alert")).toContainText("changed");
+  await expect(body(page)).toHaveValue("My edits must not disappear.");
   await dialog(page).getByRole("button", { name: "Review latest invoice and history", exact: true }).click();
   await expect(dialog(page).locator(".reminder-invoice-context")).toContainText("£179.50");
   await expect(body(page)).toHaveValue("My edits must not disappear.");
   await dialog(page).getByRole("radio", { name: "Professional", exact: true }).check();
+  await expect(body(page)).toHaveValue("My edits must not disappear.");
   await dialog(page).getByRole("button", { name: "Use Professional template", exact: true }).click();
   await expect(body(page)).toHaveValue(/£179\.50/); await confirm(page);
   await dialog(page).getByRole("button", { name: "Mark as sent", exact: true }).click(); await recorded(page);
+  expect(submissions).toHaveLength(3);
+  expect(submissions[1]).toEqual(submissions[0]);
+  expect(submissions[2].requestId).toBe(submissions[0].requestId);
+  expect(submissions[2].version).not.toBe(submissions[0].version);
   await accessible(page);
 });
 
@@ -271,4 +285,105 @@ test("authenticated writes and reads deny foreign or forged selectors; simultane
   expect(response.headers()["x-action-redirect"] ?? await response.text()).toContain("/login");
   await anonymous.dispose();
   expect((await account.client.from("follow_up_history").select("id")).data).toHaveLength(2);
+});
+
+for (const missing of [false, true]) test(`lost committed response then ${missing ? "temporarily missing" : "transiently failing"} invoice lookup retains the exact request and records once`, async ({ page, context }) => {
+  const account = await registerAccount({ company: true }); await context.addCookies(account.cookies());
+  const make = await seed(account); const invoice = await make();
+  await page.goto("/follow-ups"); await prepare(page);
+  await subject(page).fill("Exact uncertain subject"); await body(page).fill("Exact uncertain body\nwith preserved spacing. ");
+  const submissions: unknown[] = [];
+  let lost = false;
+  await page.route("**/follow-ups", async (route) => {
+    if (recordRequest(route.request())) {
+      submissions.push(actionArgs(route.request())![0]);
+      if (!lost) { lost = true; await route.fetch(); await route.abort("failed"); return; }
+    }
+    await route.continue();
+  });
+  await confirm(page); await dialog(page).getByRole("button", { name: "Mark as sent", exact: true }).click();
+  const retry = dialog(page).getByRole("button", { name: "Retry record safely", exact: true });
+  await expect(retry).toBeVisible();
+  const saved = await account.client.from("follow_up_history").select("*").single(); expect(saved.error).toBeNull();
+  expect(saved.data).toMatchObject({ subject: "Exact uncertain subject", note: "Exact uncertain body\nwith preserved spacing. " });
+  const paid = await account.client.from("invoices").update({ status: "paid", paid_amount_minor: invoice.total_amount_minor, paid_at: new Date().toISOString() }).eq("id", invoice.id).select("*").single(); expect(paid.error).toBeNull();
+  const fault = blockInvoiceLookup(invoice.id, account.userId, missing);
+  try {
+    // Prove the actual authenticated PostgREST lookup is faulty. GETs run in
+    // read-only transactions, so keep the fault until cleanup rather than
+    // attempting a stateful sequence-based one-shot inside the SELECT policy.
+    const probe = await account.client.from("invoices").select("id").eq("id", invoice.id).maybeSingle();
+    if (missing) { expect(probe.error).toBeNull(); expect(probe.data).toBeNull(); }
+    else expect(probe.error?.code).toBe("57014");
+    const failedResponse = page.waitForResponse((response) => recordRequest(response.request()));
+    await retry.click(); await failedResponse;
+    await expect(dialog(page).getByRole("alert")).toHaveText(missing
+      ? /^This invoice is unavailable in your active company\. Your original request is kept/
+      : /^We couldn’t confirm the record\. It may already be saved\. Retry safely with the same details\.$/);
+    // Assert completion from the action's distinct terminal UI, rather than
+    // waiting for EOF on Next's Flight stream (which Chromium can keep open).
+    expect(submissions).toHaveLength(2);
+    await expect(retry).toBeEnabled(); await expect(subject(page)).toHaveAttribute("readonly", ""); await expect(body(page)).toHaveAttribute("readonly", "");
+    await expect(body(page)).toHaveValue("Exact uncertain body\nwith preserved spacing. ");
+    await expect(dialog(page).getByRole("button", { name: "Review latest invoice and history", exact: true })).toHaveCount(0);
+    await accessible(page);
+    fault.cleanup(); // The temporary backend failure is now resolved.
+    await page.reload();
+    await page.getByRole("button", { name: "Check pending reminder for REM-1", exact: true }).click();
+    await expect(retry).toBeEnabled();
+    await expect(body(page)).toHaveValue("Exact uncertain body\nwith preserved spacing. ");
+    await expect(body(page)).toHaveAttribute("readonly", "");
+    await retry.click(); await recorded(page);
+    expect(submissions).toHaveLength(3);
+    expect(submissions[1]).toEqual(submissions[0]); expect(submissions[2]).toEqual(submissions[0]);
+  } finally { fault.cleanup(); }
+  expect((await account.client.from("follow_up_history").select("*")).data).toEqual([saved.data]);
+  expect((await account.client.from("invoices").select("*").eq("id", invoice.id).single()).data).toEqual(paid.data);
+  await accessible(page);
+});
+
+test("PostgREST direct insert cannot manufacture a confirmed or legacy sent reminder", async () => {
+  const account = await registerAccount({ company: true }); const foreign = await registerAccount({ company: true });
+  const make = await seed(account); const invoice = await make();
+  const otherMake = await seed(foreign); const other = await otherMake();
+  const base = { company_id: account.companyId, invoice_id: invoice.id, channel: "email", outcome: "sent", note: "Forged sent confirmation" };
+  for (const patch of [
+    { subject: "Fake", request_id: randomUUID() },
+    {}, // null defaults must not turn the legacy log API into a sent bypass
+    { subject: null, request_id: null },
+    { subject: "Missing request" },
+    { request_id: randomUUID() },
+    { company_id: foreign.companyId, invoice_id: other.id },
+  ]) {
+    const result = await account.client.from("follow_up_history").insert({ ...base, ...patch });
+    expect(result.error?.code).toBe("42501");
+  }
+  expect((await account.client.from("follow_up_history").select("id")).data).toEqual([]);
+  expect((await foreign.client.from("follow_up_history").select("id")).data).toEqual([]);
+  const legacy = await account.client.from("follow_up_history").insert([
+    { ...base, outcome: "logged", note: "Legitimate legacy note" },
+    { ...base, channel: "phone", outcome: "failed", note: "Legitimate failed attempt" },
+  ]).select("*");
+  expect(legacy.error).toBeNull(); expect(legacy.data).toHaveLength(2);
+  expect(legacy.data!.every((row) => row.request_id === null && row.subject === null && row.recorded_by === account.userId)).toBe(true);
+});
+
+test("unavailable pending-request storage prevents any attempted write", async ({ page, context }) => {
+  const account = await registerAccount({ company: true }); await context.addCookies(account.cookies());
+  const make = await seed(account); await make();
+  await page.goto("/follow-ups"); await prepare(page);
+  await page.evaluate(() => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key.startsWith("smartcollect:pending-reminder:")) throw new DOMException("Test-only unavailable tab storage", "QuotaExceededError");
+      original.call(this, key, value);
+    };
+  });
+  const writes: Request[] = [];
+  page.on("request", (request) => { if (recordRequest(request)) writes.push(request); });
+  await confirm(page); await dialog(page).getByRole("button", { name: "Mark as sent", exact: true }).click();
+  await expect(dialog(page).getByRole("alert")).toContainText("No new request was submitted");
+  expect(writes).toHaveLength(0);
+  expect((await account.client.from("follow_up_history").select("id")).data).toEqual([]);
+  await accessible(page);
 });
