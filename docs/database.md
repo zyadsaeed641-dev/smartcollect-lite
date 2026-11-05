@@ -1,3 +1,5 @@
+> PR #11 / CSV import: no reset, push or cloud migration commands are required. The owner reports all existing migrations, including PR #10, were manually applied. Do not reapply them. The historical local setup/reset examples below are not instructions for this CSV task; use [the current CSV guide](csv-import.md).
+
 # Proposed Supabase database foundation
 
 This is a reviewable SQL proposal validated in a disposable local Supabase database. No remote Supabase project has been connected or modified, and the frontend still uses `src/lib/data.ts`. No database credentials are committed. Phase 5 adds application authentication separately; see [the Auth guide](authentication.md).
@@ -171,4 +173,4 @@ No schema, permission or RLS correction was required. No test was disabled or we
 
 ## Issue #9 additive migration
 
-The new `20261104000100_atomic_invoice_creation.sql` migration is a separate, un-applied cloud proposal. It supplies an RLS-respecting invoker RPC for atomic client/invoice creation and durable idempotency. The two original migrations remain unchanged. Reconcile their existing manually applied cloud history before a separate authorized rollout of the new file. See [deployment and security details](fast-invoice-creation.md); local SQL checks now include 24 additional assertions alongside the original 117.
+The `20261104000100_atomic_invoice_creation.sql` migration was delivered in PR #10. The owner now reports that it, along with the two earlier migrations, was manually applied in the hosted project. Do not reapply it. It supplies an RLS-respecting invoker RPC for atomic client/invoice creation and durable idempotency. The two original migrations remain unchanged. Reconcile their existing manually applied cloud history before a separate authorized rollout of the new file. See [deployment and security details](fast-invoice-creation.md); local SQL checks now include 24 additional assertions alongside the original 117.

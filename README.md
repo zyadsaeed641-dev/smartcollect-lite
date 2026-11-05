@@ -2,6 +2,10 @@
 
 A responsive invoice workspace for small UK web design and marketing agencies. Built with Next.js App Router, TypeScript, Tailwind CSS 4 and Supabase Auth. Accounts, company memberships, clients and invoices use authenticated Supabase data. No payment processing or automated follow-up emails are connected.
 
+## CSV invoice import
+
+Use **Import CSV** beside Create invoice to upload, match columns, review clients/errors, and explicitly confirm ready rows. Includes a sample template, safe retries and skipped-row downloads. [Format, security, retry and rollout guide](docs/csv-import.md). No new migration is required; the owner reports the PR #10 migration is already manually applied. Do not reapply existing cloud migrations.
+
 ## Development
 
 Use Node.js 24 and npm. Copy `.env.example` to the ignored `.env.local`, configure the project URL, publishable key and canonical site origin, and complete the [manual Supabase Auth setup](docs/authentication-recovery.md). No secret/service-role key is needed. Missing configuration leaves authentication unavailable and protected routes inaccessible.
