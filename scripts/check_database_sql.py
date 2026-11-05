@@ -12,7 +12,9 @@ class BodyParser(visitors.Visitor):
 
     def visit_CreateFunctionStmt(self, _ancestors, node):
         options = {option.defname: option.arg for option in node.options}
-        if options["language"].sval == "sql":
+        if options["language"].sval == "sql" and "as" in options:
+            # SQL-standard RETURN bodies are parsed by the enclosing parse_sql.
+            # Only AS string bodies require an additional parse here.
             parse_sql(options["as"][0].sval)
 
     def visit_FuncCall(self, _ancestors, node):
