@@ -626,7 +626,7 @@ test("a lost response after commit can be retried from the same preview without 
   ).toBeVisible();
   await expect(
     page.getByRole("status").filter({ hasText: "1 of 1 ready invoice" }),
-  ).toContainText("1 was already imported");
+  ).toContainText("1 was already saved from your earlier attempt");
   expect(
     (await account.client.from("invoices").select("id")).data,
   ).toHaveLength(1);
