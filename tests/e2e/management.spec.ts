@@ -169,6 +169,8 @@ test("create clients and invoices, edit and reload persisted records, and reconc
   const gbp = page.getByRole("region", { name: "Invoice summary GBP" });
   const usd = page.getByRole("region", { name: "Invoice summary USD" });
   await expect(gbp.locator(".stat-value").first()).toHaveText("£1.00");
+  await expect(page.locator(".stat-card")).toHaveCount(4);
+  await page.getByRole("combobox", { name: "Dashboard currency" }).selectOption("USD");
   await expect(usd.locator(".stat-value").first()).toHaveText("US$20.00");
   await expect(usd.locator(".stat-value").last()).toHaveText("US$200.50");
   await accessible(page);

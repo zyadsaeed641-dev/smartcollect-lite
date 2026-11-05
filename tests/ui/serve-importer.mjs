@@ -1,5 +1,5 @@
-// Isolated, loopback-only component browser harness. Uses the real importer,
-// parser and CSS, replacing ONLY server actions and Next navigation with explicit
+// Isolated, loopback-only component browser harness. Uses the real components,
+// calculations and CSS, replacing ONLY server actions and Next navigation with explicit
 // fixtures. No app route, Auth bypass, credentials or database is introduced.
 import { createRequire } from "node:module";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
@@ -18,8 +18,11 @@ const compiler = webpack({
   mode: "production",
   optimization: { minimize: false },
   context: root,
-  entry: resolve(root, "tests/ui/fixtures/importer.tsx"),
-  output: { path: output, filename: "importer.js" },
+  entry: {
+    importer: resolve(root, "tests/ui/fixtures/importer.tsx"),
+    dashboard: resolve(root, "tests/ui/fixtures/dashboard.tsx"),
+  },
+  output: { path: output, filename: "[name].js" },
   resolve: {
     extensions: [".tsx", ".ts", ".js"],
     alias: {
@@ -41,21 +44,25 @@ try {
 const cssFile = resolve(root, "src/app/globals.css");
 const css = await postcss([tailwind({ base: root })]).process(await readFile(cssFile, "utf8"), { from: cssFile });
 const script = await readFile(resolve(output, "importer.js"));
+const dashboard = await readFile(resolve(output, "dashboard.js"));
 const template = await readFile(resolve(root, "public/smartcollect-invoice-template.csv"));
 const server = createServer((request, response) => {
   const path = new URL(request.url, "http://127.0.0.1:3200").pathname;
   const resources = {
     "/importer.js": ["text/javascript", script],
+    "/dashboard.js": ["text/javascript", dashboard],
     "/styles.css": ["text/css", css.css],
     "/smartcollect-invoice-template.csv": ["text/csv", template],
     "/invoices/import": ["text/html", '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CSV import UI fixture</title><link rel="stylesheet" href="/styles.css"></head><body><div id="root"></div><script src="/importer.js"></script></body></html>'],
     "/invoices": ["text/html", '<!doctype html><html lang="en"><title>Fixture invoice list</title><main><h1>Fixture invoice list</h1></main></html>'],
+    "/dashboard": ["text/html", '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Dashboard UI fixture</title><link rel="stylesheet" href="/styles.css"></head><body><div id="root"></div><script src="/dashboard.js"></script></body></html>'],
+    "/dashboard-away": ["text/html", '<!doctype html><html lang="en"><title>Navigation fixture</title><main><h1>Navigation fixture</h1><a href="/dashboard">Back to dashboard</a></main></html>'],
   };
   const resource = resources[path];
   response.writeHead(resource ? 200 : 404, { "Content-Type": resource?.[0] ?? "text/plain" });
   response.end(resource?.[1] ?? "Not found");
 });
-server.listen(3200, "127.0.0.1", () => console.log("CSV UI fixture ready on loopback (no database)."));
+server.listen(3200, "127.0.0.1", () => console.log("Component UI fixtures ready on loopback (no database)."));
 async function close() {
   server.close();
   await rm(output, { recursive: true, force: true });
