@@ -317,5 +317,5 @@
     "sql_parser_files": 13,
     "workflow_yaml": "parsed"
   },
-  "github_hosted_result": "Not yet verified; inspect the new workflow after push"
+  "github_hosted_result": "Unverified: GitHub API workflow lookup and explicit dispatch attempts returned Forbidden after push. Automatic pull_request trigger is configured; no GitHub-hosted pass is claimed."
 }
