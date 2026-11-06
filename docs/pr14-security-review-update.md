@@ -45,3 +45,7 @@ See the [updated manual deployment plan](manual-follow-up-deployment.md). Review
 Recovery covers the current tab across navigation/reload, not tab closure or deliberate storage clearing. After those, review recorded activity before intentionally starting another reminder. Manual sent confirmation remains an attestation, not external delivery verification. No hosted CI or external email delivery was tested; Auth emails in browser tests use local Mailpit.
 
 GitHub REST/GraphQL conversation reads are blocked by this environment's network policy (`api.github.com` returned `Forbidden`). The user-supplied review findings were implemented. This document is also the prepared review explanation if posting a PR conversation comment remains blocked. Existing PR: https://github.com/zyadsaeed641-dev/smartcollect-lite/pull/14.
+
+## Additional non-superuser rehearsal
+
+The [new isolated migration rehearsal](migration-rehearsal.md) adds reproducible CI/local execution under a real non-superuser login, without changing any migration or application code. It also corrects the earlier administrative-membership description: the executor’s temporary SET/INHERIT grant is removed, while PostgreSQL 17 retains an automatic creator ADMIN-only edge. The tests explicitly prove that trusted administrative capability and preserve all API/writer denial assertions. Hosted privilege equivalence remains unverified.

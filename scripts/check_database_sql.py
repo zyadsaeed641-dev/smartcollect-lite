@@ -29,6 +29,7 @@ class BodyParser(visitors.Visitor):
 def main():
     paths = sorted((ROOT / "supabase/migrations").glob("*.sql"))
     paths += sorted((ROOT / "supabase/tests/database").glob("*.sql"))
+    paths += sorted((ROOT / "tests/migration-rehearsal").glob("*.sql"))
     if not paths:
         raise SystemExit("No SQL files found")
     for path in paths:

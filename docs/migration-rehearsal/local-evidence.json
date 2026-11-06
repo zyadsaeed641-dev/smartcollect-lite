@@ -1,0 +1,321 @@
+{
+  "scope": "Executed locally in disposable Supabase containers; not a GitHub-hosted or production-equivalence claim",
+  "migration_source_commit": "b2a9c8b",
+  "runner_sha256": "1b9d3cfbeaa6e94d856929dd0abc6fadc4d7f448934790148b777c0610f92578",
+  "image": {
+    "image": "supabase/postgres:17.11.0.006",
+    "id": "sha256:75e157ef7b7e35e286a2df56e2fb1be697bbf0b07fae0565f3c1da0b33f4629a",
+    "server": "PostgreSQL 17.11 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 15.2.0, 64-bit"
+  },
+  "summary": {
+    "status": "passed",
+    "productionEquivalence": "not established; hosted project not inspected",
+    "project": "smartcollect-rehearsal-418d1d7eb145",
+    "tests": [
+      {
+        "name": "operator-before",
+        "assertions": 20,
+        "status": "passed",
+        "login": "smartcollect_rehearsal_operator"
+      },
+      {
+        "name": "operator-after",
+        "assertions": 24,
+        "status": "passed",
+        "login": "smartcollect_rehearsal_operator"
+      },
+      {
+        "name": "preservation",
+        "assertions": 5,
+        "status": "passed",
+        "login": "local fixture administrator"
+      },
+      {
+        "name": "atomic_invoice_creation",
+        "assertions": 24,
+        "status": "passed",
+        "login": "postgres (NOSUPERUSER); tenant requests SET ROLE authenticated/anon"
+      },
+      {
+        "name": "manual_follow_up_messages",
+        "assertions": 71,
+        "status": "passed",
+        "login": "postgres (NOSUPERUSER); tenant requests SET ROLE authenticated/anon"
+      },
+      {
+        "name": "tenant_isolation",
+        "assertions": 117,
+        "status": "passed",
+        "login": "postgres (NOSUPERUSER); tenant requests SET ROLE authenticated/anon"
+      },
+      {
+        "name": "committed-retry",
+        "assertions": 12,
+        "status": "passed",
+        "login": "postgres (NOSUPERUSER); tenant requests SET ROLE authenticated/anon"
+      }
+    ],
+    "harnessCanaries": 6,
+    "migrations": [
+      {
+        "file": "20261103000100_company_invoice_schema.sql",
+        "sha256": "e458e62f8e5c31bf448563679d44dbfda3f62ace94c3eb9675d9646359e45e45",
+        "execution": [
+          {
+            "attributes": {
+              "rolsuper": false
+            },
+            "current_user": "smartcollect_rehearsal_operator",
+            "session_user": "smartcollect_rehearsal_operator",
+            "superuser_membership": false
+          },
+          {
+            "attributes": {
+              "rolsuper": false
+            },
+            "current_user": "smartcollect_rehearsal_operator",
+            "session_user": "smartcollect_rehearsal_operator",
+            "superuser_membership": false
+          }
+        ]
+      },
+      {
+        "file": "20261103000200_tenant_access_policies.sql",
+        "sha256": "c915f69dfbb528f42982e65d85820457f2c7f10b638e4f71d7784288cdda5e36",
+        "execution": [
+          {
+            "attributes": {
+              "rolsuper": false
+            },
+            "current_user": "smartcollect_rehearsal_operator",
+            "session_user": "smartcollect_rehearsal_operator",
+            "superuser_membership": false
+          },
+          {
+            "attributes": {
+              "rolsuper": false
+            },
+            "current_user": "smartcollect_rehearsal_operator",
+            "session_user": "smartcollect_rehearsal_operator",
+            "superuser_membership": false
+          }
+        ]
+      },
+      {
+        "file": "20261104000100_atomic_invoice_creation.sql",
+        "sha256": "e4a0780753d377923a63aeddce36549753bc2bdfddd4e205897ac71f0341b049",
+        "execution": [
+          {
+            "attributes": {
+              "rolsuper": false
+            },
+            "current_user": "smartcollect_rehearsal_operator",
+            "session_user": "smartcollect_rehearsal_operator",
+            "superuser_membership": false
+          },
+          {
+            "attributes": {
+              "rolsuper": false
+            },
+            "current_user": "smartcollect_rehearsal_operator",
+            "session_user": "smartcollect_rehearsal_operator",
+            "superuser_membership": false
+          }
+        ]
+      },
+      {
+        "file": "20261105000100_manual_follow_up_messages.sql",
+        "sha256": "d1b1fb19547f1ef16dfa64ea0cb93a47be2cb1a4c9415d00ae033d232dabdd93",
+        "execution": [
+          {
+            "attributes": {
+              "rolsuper": false
+            },
+            "current_user": "smartcollect_rehearsal_operator",
+            "session_user": "smartcollect_rehearsal_operator",
+            "superuser_membership": false
+          },
+          {
+            "attributes": {
+              "rolsuper": false
+            },
+            "current_user": "smartcollect_rehearsal_operator",
+            "session_user": "smartcollect_rehearsal_operator",
+            "superuser_membership": false
+          }
+        ]
+      }
+    ],
+    "role": "smartcollect_rehearsal_operator",
+    "cleanup": "passed: generated containers/volumes removed",
+    "cliVersion": "2.122.1",
+    "transientLookupSQLSTATE": "57014",
+    "concurrentRPCSessions": 2,
+    "exactPaidReplay": true,
+    "assertions": 273
+  },
+  "operator_before": {
+    "attributes": {
+      "rolname": "smartcollect_rehearsal_operator",
+      "rolsuper": false,
+      "rolinherit": true,
+      "rolcanlogin": true,
+      "rolcreatedb": true,
+      "rolbypassrls": true,
+      "rolcreaterole": true,
+      "rolreplication": true
+    },
+    "auth_usage": true,
+    "memberships": [],
+    "current_user": "smartcollect_rehearsal_operator",
+    "session_user": "smartcollect_rehearsal_operator",
+    "schema_owners": {
+      "auth": "supabase_admin",
+      "public": "smartcollect_rehearsal_operator",
+      "extensions": "postgres"
+    },
+    "database_owner": "smartcollect_rehearsal_operator",
+    "inspected_role": "smartcollect_rehearsal_operator",
+    "public_default_acls": [
+      {
+        "acl": "{anon=arwdDxtm/smartcollect_rehearsal_operator,authenticated=arwdDxtm/smartcollect_rehearsal_operator,service_role=arwdDxtm/smartcollect_rehearsal_operator}",
+        "kind": "r"
+      },
+      {
+        "acl": "{anon=X/smartcollect_rehearsal_operator,authenticated=X/smartcollect_rehearsal_operator,service_role=X/smartcollect_rehearsal_operator}",
+        "kind": "f"
+      },
+      {
+        "acl": "{anon=rwU/smartcollect_rehearsal_operator,authenticated=rwU/smartcollect_rehearsal_operator,service_role=rwU/smartcollect_rehearsal_operator}",
+        "kind": "S"
+      }
+    ],
+    "superuser_membership": false,
+    "auth_usage_grant_option": false
+  },
+  "operator_after": {
+    "attributes": {
+      "rolname": "smartcollect_rehearsal_operator",
+      "rolsuper": false,
+      "rolinherit": true,
+      "rolcanlogin": true,
+      "rolcreatedb": true,
+      "rolbypassrls": true,
+      "rolcreaterole": true,
+      "rolreplication": true
+    },
+    "auth_usage": true,
+    "memberships": [
+      {
+        "set": false,
+        "role": "smartcollect_follow_up_writer",
+        "admin": true,
+        "grantor": "supabase_admin",
+        "inherit": false
+      }
+    ],
+    "current_user": "smartcollect_rehearsal_operator",
+    "session_user": "smartcollect_rehearsal_operator",
+    "schema_owners": {
+      "auth": "supabase_admin",
+      "public": "smartcollect_rehearsal_operator",
+      "extensions": "postgres"
+    },
+    "database_owner": "smartcollect_rehearsal_operator",
+    "inspected_role": "smartcollect_rehearsal_operator",
+    "public_default_acls": [
+      {
+        "acl": "{anon=arwdDxtm/smartcollect_rehearsal_operator,authenticated=arwdDxtm/smartcollect_rehearsal_operator,service_role=arwdDxtm/smartcollect_rehearsal_operator}",
+        "kind": "r"
+      },
+      {
+        "acl": "{anon=X/smartcollect_rehearsal_operator,authenticated=X/smartcollect_rehearsal_operator,service_role=X/smartcollect_rehearsal_operator}",
+        "kind": "f"
+      },
+      {
+        "acl": "{anon=rwU/smartcollect_rehearsal_operator,authenticated=rwU/smartcollect_rehearsal_operator,service_role=rwU/smartcollect_rehearsal_operator}",
+        "kind": "S"
+      }
+    ],
+    "superuser_membership": false,
+    "auth_usage_grant_option": false
+  },
+  "writer_after": {
+    "rpc": {
+      "acl": "{service_role=X/smartcollect_follow_up_writer,smartcollect_follow_up_writer=X/smartcollect_follow_up_writer,authenticated=X/smartcollect_follow_up_writer}",
+      "owner": "smartcollect_follow_up_writer",
+      "settings": [
+        "search_path=\"\"",
+        "row_security=on"
+      ],
+      "security_definer": true
+    },
+    "members": [
+      {
+        "set": false,
+        "admin": true,
+        "member": "smartcollect_rehearsal_operator",
+        "grantor": "supabase_admin",
+        "inherit": false
+      }
+    ],
+    "policies": [
+      {
+        "check": null,
+        "table": "company_memberships",
+        "using": "(user_id = ( SELECT uid() AS uid))",
+        "command": "SELECT"
+      },
+      {
+        "check": null,
+        "table": "invoices",
+        "using": "(company_id = ( SELECT m.company_id\n   FROM company_memberships m\n  WHERE (m.user_id = ( SELECT uid() AS uid))\n  ORDER BY m.created_at, m.id\n LIMIT 1))",
+        "command": "SELECT"
+      },
+      {
+        "check": "(company_id = ( SELECT m.company_id\n   FROM company_memberships m\n  WHERE (m.user_id = ( SELECT uid() AS uid))\n  ORDER BY m.created_at, m.id\n LIMIT 1))",
+        "table": "invoices",
+        "using": "(company_id = ( SELECT m.company_id\n   FROM company_memberships m\n  WHERE (m.user_id = ( SELECT uid() AS uid))\n  ORDER BY m.created_at, m.id\n LIMIT 1))",
+        "command": "UPDATE"
+      },
+      {
+        "check": null,
+        "table": "follow_up_history",
+        "using": "(company_id = ( SELECT m.company_id\n   FROM company_memberships m\n  WHERE (m.user_id = ( SELECT uid() AS uid))\n  ORDER BY m.created_at, m.id\n LIMIT 1))",
+        "command": "SELECT"
+      },
+      {
+        "check": "((company_id = ( SELECT m.company_id\n   FROM company_memberships m\n  WHERE (m.user_id = ( SELECT uid() AS uid))\n  ORDER BY m.created_at, m.id\n LIMIT 1)) AND (recorded_by = ( SELECT uid() AS uid)) AND (outcome = 'sent'::follow_up_outcome) AND (subject IS NOT NULL) AND (request_id IS NOT NULL) AND (recorded_at = transaction_timestamp()) AND (occurred_at = recorded_at))",
+        "table": "follow_up_history",
+        "using": null,
+        "command": "INSERT"
+      }
+    ],
+    "attributes": {
+      "rolname": "smartcollect_follow_up_writer",
+      "rolsuper": false,
+      "rolinherit": false,
+      "rolcanlogin": false,
+      "rolcreatedb": false,
+      "rolbypassrls": false,
+      "rolcreaterole": false,
+      "rolreplication": false
+    },
+    "writer_public_create": false,
+    "writer_payment_update": false,
+    "authenticated_request_insert": false,
+    "authenticated_subject_insert": false
+  },
+  "additional_checks": {
+    "eslint": "passed",
+    "typescript": "passed",
+    "unit_tests": {
+      "passed": 67,
+      "failed": 0,
+      "skipped": 0
+    },
+    "sql_parser_files": 13,
+    "workflow_yaml": "parsed"
+  },
+  "github_hosted_result": "Not yet verified; inspect the new workflow after push"
+}
