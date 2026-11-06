@@ -1,0 +1,60 @@
+name: Non-superuser migration rehearsal
+
+on:
+  pull_request:
+    paths:
+      - "supabase/**"
+      - "scripts/rehearse-follow-up-migration.mjs"
+      - "scripts/lib/local-supabase.mjs"
+      - "tests/migration-rehearsal/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/migration-rehearsal.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: migration-rehearsal-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rehearsal:
+    name: Apply unchanged SQL with a bounded non-superuser login
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out the proposed branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install pinned local test tools
+        run: npm ci
+      - name: Rehearse migration, privileges, preservation and RLS
+        run: node scripts/rehearse-follow-up-migration.mjs
+      - name: Publish safe evidence and TAP results
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: non-superuser-migration-rehearsal
+          path: test-results/migration-rehearsal/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Write the bounded-scope result to the job summary
+        if: ${{ always() }}
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync, appendFileSync } from "node:fs";
+          const result = JSON.parse(readFileSync("test-results/migration-rehearsal/summary.json", "utf8"));
+          appendFileSync(process.env.GITHUB_STEP_SUMMARY,
+            `### Non-superuser rehearsal: ${result.status}\n\n` +
+            `${result.assertions ?? 0} pgTAP assertions; ${result.harnessCanaries} harness canaries.\n\n` +
+            `Cleanup: ${result.cleanup}.\n\n` +
+            `Hosted production equivalence is **not established**. See the privilege profiles and documentation.\n`);
+          JS

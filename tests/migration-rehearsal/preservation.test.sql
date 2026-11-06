@@ -1,0 +1,10 @@
+begin;
+set local search_path=public,extensions;
+select plan(5);
+select is(rehearsal.snapshot(),(select data from rehearsal.before_proposal),'all five tables retain every legacy field and timestamp across the actual migration');
+select is((select count(*) from public.follow_up_history where subject is null and request_id is null),2::bigint,'existing history acquires only nullable metadata');
+select is((select outcome::text from public.follow_up_history where id='e1000000-0000-4000-8000-000000000001'),'sent','pre-existing sent history survives without disabling a trigger');
+select is((select paid_at from public.invoices where id='d1000000-0000-4000-8000-000000000002'),'2026-02-02T10:00:00Z'::timestamptz,'existing paid timestamp is unchanged');
+select is((select paid_amount_minor from public.invoices where id='d1000000-0000-4000-8000-000000000001'),2000::bigint,'existing partial payment is unchanged');
+select * from finish();
+rollback;
