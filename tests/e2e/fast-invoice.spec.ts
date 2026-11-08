@@ -58,6 +58,8 @@ test("invoice and client pages show twenty rows at a time with independent searc
   await expect(page.locator(".table-scroll tbody tr")).toHaveCount(8);
   await page.goto("/invoices");
   await expect(page.locator(".table-scroll tbody tr")).toHaveCount(20);
+  await page.getByRole("combobox", { name: "Sort invoices" }).selectOption("Oldest first");
+  await expect(page.locator(".table-scroll tbody tr")).toHaveCount(20);
   const invoicePages = page.getByRole("navigation", { name: "Invoice pages" });
   await expect(invoicePages).toContainText("Page 1 of 2");
   await invoicePages.getByRole("button", { name: "Next" }).click();
@@ -74,6 +76,9 @@ test("invoice and client pages show twenty rows at a time with independent searc
 
   await page.goto("/clients");
   await expect(page.locator(".client-card")).toHaveCount(20);
+  await page.getByRole("combobox", { name: "Sort clients" }).selectOption("Name Z–A");
+  await expect(page.locator(".client-card").first()).toContainText("Client 25");
+  await page.getByRole("combobox", { name: "Sort clients" }).selectOption("Name A–Z");
   const clientPages = page.getByRole("navigation", { name: "Client pages" });
   await clientPages.getByRole("button", { name: "Next" }).click();
   await expect(page.locator(".client-card")).toHaveCount(5);
