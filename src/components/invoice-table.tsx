@@ -11,10 +11,12 @@ export function InvoiceTable({
   items,
   clients,
   asOf,
+  preview = false,
 }: {
   items: Invoice[];
   clients: Client[];
   asOf: string;
+  preview?: boolean;
 }) {
   const invoices = items.map((i) => ({
     ...i,
@@ -31,6 +33,8 @@ export function InvoiceTable({
   const dialogId = useId();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("All statuses");
+  const [page, setPage] = useState(1);
+  const pageSize = 20;
   const filtered = invoices.filter(
     (i) =>
       `${i.client} ${i.invoice_number} ${i.description}`
@@ -40,6 +44,13 @@ export function InvoiceTable({
         i.collection === status ||
         i.status === status.toLowerCase()),
   );
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const visible = preview
+    ? filtered
+    : filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  const first = filtered.length ? (currentPage - 1) * pageSize + 1 : 0;
+  const last = filtered.length ? first + visible.length - 1 : 0;
   function closeDialog() {
     dialogRef.current?.close();
     setSelectedId(null);
@@ -48,7 +59,7 @@ export function InvoiceTable({
   }
   return (
     <>
-      <div className="table-tools">
+      {!preview && <div className="table-tools">
         <label className="search">
           <Search size={17} aria-hidden="true" />
           <input
@@ -56,13 +67,19 @@ export function InvoiceTable({
             aria-label="Search invoices"
             placeholder="Search invoices or clients…"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(1);
+            }}
           />
         </label>
         <select
           aria-label="Filter invoice status"
           value={status}
-          onChange={(e) => setStatus(e.target.value)}
+          onChange={(e) => {
+            setStatus(e.target.value);
+            setPage(1);
+          }}
         >
           {[
             "All statuses",
@@ -77,7 +94,7 @@ export function InvoiceTable({
             <option key={s}>{s}</option>
           ))}
         </select>
-      </div>
+      </div>}
       {filtered.length ? (
         <div
           className="table-scroll"
@@ -105,7 +122,7 @@ export function InvoiceTable({
               </tr>
             </thead>
             <tbody>
-              {filtered.map((i) => (
+              {visible.map((i) => (
                 <tr key={i.id}>
                   <th scope="row">
                     <div className="client-cell">
@@ -165,10 +182,35 @@ export function InvoiceTable({
       )}
       <div className="table-footer">
         <span role="status" aria-live="polite" aria-atomic="true">
-          Showing {filtered.length} of {invoices.length} invoices
+          {preview
+            ? `Showing ${visible.length} recent invoices`
+            : `Showing ${first}–${last} of ${filtered.length} matching invoices (${invoices.length} total)`}
         </span>
         <span>Amounts shown in each invoice’s currency</span>
       </div>
+      {!preview && filtered.length > pageSize && (
+        <nav className="listing-pagination" aria-label="Invoice pages">
+          <button
+            type="button"
+            className="logout-button"
+            disabled={currentPage === 1}
+            onClick={() => setPage(currentPage - 1)}
+          >
+            Previous
+          </button>
+          <span aria-live="polite" aria-atomic="true">
+            Page {currentPage} of {totalPages}
+          </span>
+          <button
+            type="button"
+            className="logout-button"
+            disabled={currentPage === totalPages}
+            onClick={() => setPage(currentPage + 1)}
+          >
+            Next
+          </button>
+        </nav>
+      )}
       <dialog
         ref={dialogRef}
         className="invoice-dialog"
