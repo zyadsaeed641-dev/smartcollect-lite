@@ -55,7 +55,7 @@ test("invoice and client pages show twenty rows at a time with independent searc
   expect(inserted.error?.code).toBeUndefined();
 
   await page.goto("/");
-  await expect(page.locator(".table-scroll tbody tr")).toHaveCount(8);
+  await expect(page.locator(".invoices-panel .table-scroll tbody tr")).toHaveCount(8);
   await page.goto("/invoices");
   await expect(page.locator(".table-scroll tbody tr")).toHaveCount(20);
   await page.getByRole("combobox", { name: "Sort invoices" }).selectOption("Oldest first");
