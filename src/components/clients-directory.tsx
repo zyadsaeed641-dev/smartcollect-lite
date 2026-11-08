@@ -8,6 +8,7 @@ type ClientSummary = ReturnType<typeof clientBalances>[number];
 export function ClientsDirectory({ clients }: { clients: ClientSummary[] }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("All clients");
+  const [order, setOrder] = useState("Name A–Z");
   const [page, setPage] = useState(1);
   const pageSize = 20;
   const search = query.trim().toLocaleLowerCase();
@@ -27,6 +28,14 @@ export function ClientsDirectory({ clients }: { clients: ClientSummary[] }) {
       (filter === "All clients" ||
         (filter === "Archived" ? !!client.archived_at : !client.archived_at))
     );
+  }).sort((a, b) => {
+    const compare =
+      order === "Newest added"
+        ? b.created_at.localeCompare(a.created_at)
+        : order === "Name Z–A"
+          ? b.name.localeCompare(a.name)
+          : a.name.localeCompare(b.name);
+    return compare || a.id.localeCompare(b.id);
   });
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, totalPages);
@@ -60,6 +69,19 @@ export function ClientsDirectory({ clients }: { clients: ClientSummary[] }) {
           <option>All clients</option>
           <option>Active</option>
           <option>Archived</option>
+        </select>
+        <select
+          className="listing-search"
+          aria-label="Sort clients"
+          value={order}
+          onChange={(event) => {
+            setOrder(event.target.value);
+            setPage(1);
+          }}
+        >
+          <option>Name A–Z</option>
+          <option>Name Z–A</option>
+          <option>Newest added</option>
         </select>
       </div>
       <div className="client-grid">
