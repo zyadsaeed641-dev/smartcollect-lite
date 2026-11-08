@@ -38,6 +38,8 @@ export function AuthForm({
     retryAt: initialRetryAt,
   } as FormState);
   const [now, setNow] = useState(() => Date.now());
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmation, setShowConfirmation] = useState(false);
   const error = state.error ?? initialError;
   const feedback = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -91,19 +93,31 @@ export function AuthForm({
             <label htmlFor="password">
               {kind === "reset" ? "New password" : "Password"}
             </label>
-            <input
-              id="password"
-              name="password"
-              type="password"
-              autoComplete={
-                kind === "login" ? "current-password" : "new-password"
-              }
-              required
-              minLength={kind === "login" ? 1 : 12}
-              maxLength={128}
-              aria-describedby={kind === "login" ? undefined : "password-help"}
-              disabled={blocked}
-            />
+            <div className="auth-password-control">
+              <input
+                id="password"
+                name="password"
+                type={showPassword ? "text" : "password"}
+                autoComplete={
+                  kind === "login" ? "current-password" : "new-password"
+                }
+                required
+                minLength={kind === "login" ? 1 : 12}
+                maxLength={128}
+                aria-describedby={kind === "login" ? undefined : "password-help"}
+                disabled={blocked}
+              />
+              <button
+                type="button"
+                className="auth-password-toggle"
+                aria-controls="password"
+                aria-pressed={showPassword}
+                disabled={blocked}
+                onClick={() => setShowPassword((value) => !value)}
+              >
+                {showPassword ? "Hide password" : "Show password"}
+              </button>
+            </div>
             {kind !== "login" && (
               <p id="password-help">
                 Use 12–128 characters. Choose a password you don’t use
@@ -115,16 +129,28 @@ export function AuthForm({
       {!initialError && kind === "reset" && (
         <>
           <label htmlFor="confirm-password">Confirm new password</label>
-          <input
-            id="confirm-password"
-            name="confirm_password"
-            type="password"
-            autoComplete="new-password"
-            required
-            minLength={12}
-            maxLength={128}
-            disabled={blocked}
-          />
+          <div className="auth-password-control">
+            <input
+              id="confirm-password"
+              name="confirm_password"
+              type={showConfirmation ? "text" : "password"}
+              autoComplete="new-password"
+              required
+              minLength={12}
+              maxLength={128}
+              disabled={blocked}
+            />
+            <button
+              type="button"
+              className="auth-password-toggle"
+              aria-controls="confirm-password"
+              aria-pressed={showConfirmation}
+              disabled={blocked}
+              onClick={() => setShowConfirmation((value) => !value)}
+            >
+              {showConfirmation ? "Hide confirmation" : "Show confirmation"}
+            </button>
+          </div>
         </>
       )}
       {kind === "company" && (
