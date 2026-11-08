@@ -641,6 +641,45 @@ td.overdue-date {
   background: #eaf1e8;
   color: #1a5842;
 }
+.listing-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 10px 20px 22px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.listing-pagination .logout-button {
+  min-width: 96px;
+  min-height: 44px;
+}
+.listing-pagination .logout-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.listing-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0 0 20px;
+  align-items: center;
+  justify-content: space-between;
+}
+.listing-search {
+  flex: 1 1 240px;
+  min-width: 0;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid #7d8d7b;
+  border-radius: 6px;
+  font: inherit;
+}
+.listing-search:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 2px;
+}
 .table-footer {
   display: flex;
   flex-wrap: wrap;

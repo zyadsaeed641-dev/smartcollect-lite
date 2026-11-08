@@ -120,7 +120,12 @@ export default async function Dashboard({
             View all invoices <ArrowUpRight size={17} aria-hidden="true" />
           </Link>
         </div>
-        <InvoiceTable items={invoices} clients={clients} asOf={reportingDate} />
+        <InvoiceTable
+          items={invoices.slice(0, 8)}
+          clients={clients}
+          asOf={reportingDate}
+          preview
+        />
       </section>
       <div className="bottom-grid">
         <section className="panel followup-panel">
