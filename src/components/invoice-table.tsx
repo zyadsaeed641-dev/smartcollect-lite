@@ -207,7 +207,9 @@ export function InvoiceTable({
         <span role="status" aria-live="polite" aria-atomic="true">
           {preview
             ? `Showing ${visible.length} recent invoices`
-            : `Showing ${first}–${last} of ${filtered.length} matching invoices (${invoices.length} total)`}
+            : filtered.length === 0
+              ? `Showing 0 of ${invoices.length} invoices`
+              : `Showing ${first}–${last} of ${filtered.length} matching invoices (${invoices.length} total)`}
         </span>
         <span>Amounts shown in each invoice’s currency</span>
       </div>
