@@ -1,17 +1,15 @@
 import Link from "next/link";
 import { workspaceData } from "@/lib/workspace/queries";
 import { InvoiceTable } from "@/components/invoice-table";
+import { ClientsDirectory } from "@/components/clients-directory";
 import { EmptyState } from "@/components/ui";
 import {
   clientBalances,
   moneyMinor,
-  invoiceCount,
-  initials,
   todayUTC,
 } from "@/lib/ledger";
 import { FollowUpsPanel } from "./follow-ups-panel";
 import { followUpData } from "@/lib/workspace/follow-up-queries";
-import { visibleClientReference } from "@/lib/csv-import";
 const titles: Record<string, string> = {
   invoices: "Your invoices",
   "follow-ups": "Follow-ups",
@@ -90,32 +88,9 @@ export async function WorkspaceSection({ section }: { section: SectionName }) {
               />
             </section>
           )}
-          <div className="client-grid">
-            {clientBalances(clients, invoices).map((client) => (
-              <article className="panel client-card" key={client.id}>
-                <span className="client-avatar green" aria-hidden="true">
-                  {initials(client.name)}
-                </span>
-                <h2>{client.name}</h2>
-                <p>{invoiceCount(client.invoiceCount)}</p>
-                {client.billing_email && (
-                  <p className="client-contact">{client.billing_email}</p>
-                )}
-                {visibleClientReference(client.external_reference) && (
-                  <p>Reference: {client.external_reference}</p>
-                )}
-                {client.archived_at && <p>Archived client</p>}
-                {client.balances.map((balance) => (
-                  <strong key={balance.currency}>
-                    {moneyMinor(balance.amount, balance.currency)}{" "}
-                    <span className="currency-code">{balance.currency}</span>
-                  </strong>
-                ))}
-                {!client.balances.length && <p>No invoices yet</p>}
-                <small>Outstanding balance</small>
-              </article>
-            ))}
-          </div>
+          {clients.length > 0 && (
+            <ClientsDirectory clients={clientBalances(clients, invoices)} />
+          )}
         </>
       ) : section === "follow-ups" ? (
         <FollowUpsPanel invoices={invoices} clients={clients} companyName={company.name} recoveryScope={`${user.id}:${company.id}`} activity={followUps?.activity ?? []} historyAvailable={followUps?.historyAvailable ?? false} now={new Date().toISOString()} />
