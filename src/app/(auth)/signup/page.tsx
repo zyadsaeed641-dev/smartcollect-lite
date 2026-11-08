@@ -20,7 +20,11 @@ export default async function Signup() {
       <h1>
         Make room for clarity<span aria-hidden="true">.</span>
       </h1>
-      <p>Create your account, then set up your company.</p>
+      <p>Create an account with your email and password. We’ll send you a
+        confirmation link before setting up your company.</p>
+      <p className="auth-next-step">
+        Create account → Confirm email → Set up company
+      </p>
       {!configured && (
         <p role="alert" className="form-error">
           Account creation is temporarily unavailable. Please try again later.
