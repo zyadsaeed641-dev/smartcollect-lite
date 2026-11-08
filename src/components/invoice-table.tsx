@@ -18,10 +18,10 @@ export function InvoiceTable({
   asOf: string;
   preview?: boolean;
 }) {
+  const clientNames = new Map(clients.map((client) => [client.id, client.name]));
   const invoices = items.map((i) => ({
     ...i,
-    client:
-      clients.find((c) => c.id === i.client_id)?.name ?? "Unavailable client",
+    client: clientNames.get(i.client_id) ?? "Unavailable client",
     collection: collectionStatus(i, asOf),
   }));
   const searchRef = useRef<HTMLInputElement>(null);
@@ -33,17 +33,28 @@ export function InvoiceTable({
   const dialogId = useId();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("All statuses");
+  const [order, setOrder] = useState("Newest first");
   const [page, setPage] = useState(1);
   const pageSize = 20;
-  const filtered = invoices.filter(
-    (i) =>
-      `${i.client} ${i.invoice_number} ${i.description}`
-        .toLowerCase()
-        .includes(query.toLowerCase()) &&
-      (status === "All statuses" ||
-        i.collection === status ||
-        i.status === status.toLowerCase()),
-  );
+  const filtered = invoices
+    .filter(
+      (i) =>
+        `${i.client} ${i.invoice_number} ${i.description}`
+          .toLowerCase()
+          .includes(query.toLowerCase()) &&
+        (status === "All statuses" ||
+          i.collection === status ||
+          i.status === status.toLowerCase()),
+    )
+    .sort((a, b) => {
+      const compare =
+        order === "Due date: soonest"
+          ? a.due_on.localeCompare(b.due_on)
+          : order === "Oldest first"
+            ? a.created_at.localeCompare(b.created_at)
+            : b.created_at.localeCompare(a.created_at);
+      return compare || a.id.localeCompare(b.id);
+    });
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, totalPages);
   const visible = preview
@@ -93,6 +104,18 @@ export function InvoiceTable({
           ].map((s) => (
             <option key={s}>{s}</option>
           ))}
+        </select>
+        <select
+          aria-label="Sort invoices"
+          value={order}
+          onChange={(e) => {
+            setOrder(e.target.value);
+            setPage(1);
+          }}
+        >
+          <option>Newest first</option>
+          <option>Oldest first</option>
+          <option>Due date: soonest</option>
         </select>
       </div>}
       {filtered.length ? (
