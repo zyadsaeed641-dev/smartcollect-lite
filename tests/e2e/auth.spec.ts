@@ -27,6 +27,44 @@ async function signIn(
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
 }
 
+
+test("password visibility is keyboard accessible on small screens and preserves the entered value", async ({
+  page,
+}) => {
+  const secret = "long-secret-without-a-space-123";
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/signup");
+    await expect(
+      page.getByText("Create account → Confirm email → Set up company"),
+    ).toBeVisible();
+    const field = page.getByLabel("Password", { exact: true });
+    await field.fill(secret);
+    await expect(field).toHaveAttribute("type", "password");
+    const show = page.getByRole("button", { name: "Show password" });
+    await show.focus();
+    await page.keyboard.press("Enter");
+    await expect(field).toHaveAttribute("type", "text");
+    await expect(field).toHaveValue(secret);
+    const hide = page.getByRole("button", { name: "Hide password" });
+    await expect(hide).toHaveAttribute("aria-pressed", "true");
+    await hide.click();
+    await expect(field).toHaveAttribute("type", "password");
+    await expect(field).toHaveValue(secret);
+    await accessible(page);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    ).toBe(true);
+  }
+  await page.goto("/login");
+  const existingPassword = page.getByLabel("Password", { exact: true });
+  await existingPassword.fill(secret);
+  await page.getByRole("button", { name: "Show password" }).click();
+  await expect(existingPassword).toHaveAttribute("type", "text");
+  await expect(existingPassword).toHaveValue(secret);
+  await accessible(page);
+});
+
 test("unauthenticated requests cannot render application or onboarding data", async ({
   page,
 }) => {
