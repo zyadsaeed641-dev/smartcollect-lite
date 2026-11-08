@@ -3,11 +3,7 @@ import { workspaceData } from "@/lib/workspace/queries";
 import { InvoiceTable } from "@/components/invoice-table";
 import { ClientsDirectory } from "@/components/clients-directory";
 import { EmptyState } from "@/components/ui";
-import {
-  clientBalances,
-  moneyMinor,
-  todayUTC,
-} from "@/lib/ledger";
+import { clientBalances, todayUTC } from "@/lib/ledger";
 import { FollowUpsPanel } from "./follow-ups-panel";
 import { followUpData } from "@/lib/workspace/follow-up-queries";
 const titles: Record<string, string> = {
