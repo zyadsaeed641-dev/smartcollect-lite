@@ -264,6 +264,176 @@ select {
   border-radius: 50%;
   margin-right: 6px;
 }
+/* Small, read-only invoice priority bell. */
+.priority-bell {
+  position: relative;
+  flex: 0 0 auto;
+}
+.priority-bell-trigger {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--green);
+}
+.priority-bell-trigger:hover,
+.priority-bell-trigger[aria-expanded="true"] {
+  background: #eaf1e8;
+  border-color: #8baa91;
+}
+.priority-bell-count {
+  position: absolute;
+  top: -5px;
+  right: -6px;
+  min-width: 20px;
+  min-height: 20px;
+  display: grid;
+  place-items: center;
+  padding: 1px 4px;
+  border-radius: 20px;
+  background: #843d29;
+  border: 2px solid #fff;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+.priority-bell-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  z-index: 40;
+  width: min(370px, calc(100vw - 24px));
+  max-height: min(70vh, 580px);
+  overflow-y: auto;
+  border: 1px solid #b4c1ae;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 18px 48px #243d3430;
+}
+.priority-bell-heading {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  align-items: start;
+  padding: 16px;
+  border-bottom: 1px solid var(--border);
+}
+.priority-bell-heading h2 {
+  font-size: 16px;
+  margin: 0 0 3px;
+}
+.priority-bell-heading p {
+  font-size: 12px;
+}
+.priority-bell-close {
+  min-width: 48px;
+  min-height: 44px;
+  padding: 6px;
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 600;
+}
+.priority-bell-close:hover {
+  background: #f0f5ee;
+}
+.priority-bell-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.priority-bell-list li + li {
+  border-top: 1px solid #ebeee7;
+}
+.priority-bell-alert {
+  display: grid;
+  align-items: start;
+  gap: 5px;
+  padding: 13px 16px;
+  min-height: 90px;
+  overflow-wrap: anywhere;
+}
+.priority-bell-alert:hover,
+.priority-bell-alert:focus-visible {
+  background: #f4f7f1;
+}
+.priority-bell-kind {
+  width: fit-content;
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 12px;
+  font-weight: 650;
+  color: #786020;
+  background: #faf5e7;
+}
+.priority-bell-kind--followup,
+.priority-bell-kind--overdue {
+  color: #843d29;
+  background: #fcf0e9;
+}
+.priority-bell-client {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+.priority-bell-client svg {
+  flex-shrink: 0;
+}
+.priority-bell-meta {
+  color: var(--muted);
+  font-size: 12px;
+}
+.priority-bell-alert strong {
+  color: var(--ink);
+  font-size: 14px;
+}
+.priority-bell-alert strong span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.priority-bell-empty {
+  padding: 22px 16px;
+  font-size: 13px;
+}
+.priority-bell-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 700;
+}
+.priority-bell-footer:hover {
+  background: #f4f7f1;
+}
+@media (max-width: 650px) {
+  .priority-bell-panel {
+    position: fixed;
+    top: 84px;
+    right: 12px;
+    left: 12px;
+    width: auto;
+    max-height: calc(100dvh - 100px);
+  }
+}
+
 main {
   max-width: 1480px;
   margin: 0 auto;
