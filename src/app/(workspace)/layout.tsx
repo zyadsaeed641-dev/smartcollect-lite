@@ -2,13 +2,17 @@ import type { Metadata } from "next";
 import { workspaceData } from "@/lib/workspace/queries";
 import { Sidebar } from "@/components/sidebar";
 import { LogoutButton } from "@/components/logout-button";
+import { PriorityBell } from "@/components/priority-bell";
+import { priorityAlerts } from "@/lib/priority-alerts";
+import { todayUTC } from "@/lib/ledger";
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 export default async function WorkspaceLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const { user, company, invoices } = await workspaceData();
+  const { user, company, invoices, clients } = await workspaceData();
+  const notifications = priorityAlerts(invoices, clients, company.id, todayUTC());
   return (
     <>
       <Sidebar
@@ -21,6 +25,7 @@ export default async function WorkspaceLayout({
         <header className="topbar">
           <span>Your workspace, at a glance</span>
           <div>
+            <PriorityBell {...notifications} />
             <span className="workspace-pill">
               <span aria-hidden="true" />
               Company data
