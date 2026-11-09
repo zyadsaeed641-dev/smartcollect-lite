@@ -8,6 +8,8 @@ import {
   emailAddress,
   cooldownRemaining,
   hasRecoveryMethod,
+  emailRequestFeedback,
+  emailSendingLimited,
 } from "../../src/lib/auth/links.ts";
 const token = "a".repeat(64);
 const form = (values) => {
@@ -172,4 +174,18 @@ test("checked-in hosted templates produce canonical token-hash callback links fo
     });
     assert.ok(!source.includes("{{ .ConfirmationURL }}"));
   }
+});
+
+test("email request feedback is truthful and account-neutral when providers reject delivery", () => {
+  for (const purpose of ["confirmation", "recovery"]) {
+    const feedback = emailRequestFeedback(purpose);
+    assert.ok(feedback.includes("may arrive shortly"));
+    assert.ok(feedback.includes("email sending may be limited"));
+    assert.ok(!feedback.includes("was sent"));
+    assert.ok(!feedback.includes("does not exist"));
+  }
+  assert.equal(emailSendingLimited({ status: 429 }), true);
+  assert.equal(emailSendingLimited({ code: "over_email_send_rate_limit" }), true);
+  assert.equal(emailSendingLimited({ status: 400, code: "invalid_credentials" }), false);
+  assert.equal(emailSendingLimited(null), false);
 });

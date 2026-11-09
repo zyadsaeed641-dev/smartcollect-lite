@@ -13,6 +13,8 @@ import {
   newPassword,
   cooldownRemaining,
   hasRecoveryMethod,
+  emailRequestFeedback,
+  emailSendingLimited,
 } from "./links";
 
 const unavailable = {
@@ -61,11 +63,17 @@ export async function signup(
       ...values,
       options: { emailRedirectTo: new URL("/auth/confirm", origin).toString() },
     });
-    if (error)
+    if (error) {
+      if (emailSendingLimited(error))
+        return {
+          error:
+            "Confirmation emails are temporarily limited. Please wait before trying again, or sign in if you already have an account.",
+        };
       return {
         error:
           "We couldn’t create your account. Try again later, or sign in if you already have an account.",
       };
+    }
     signedIn = data.session ? data.user?.id : undefined;
   } catch {
     return unavailable;
@@ -152,8 +160,9 @@ export async function confirmEmail(
   redirect(destination + "?confirmed=1");
 }
 
-// Generic responses deliberately do not distinguish unknown, confirmed, throttled,
-// or deliverable addresses. Supabase enforces the authoritative delivery limits.
+// Generic responses deliberately do not reveal whether an account exists.
+// Provider failures are logged without email addresses or tokens. Supabase
+// still enforces the authoritative delivery limits.
 async function requestEmail(
   kind: "confirmation" | "recovery",
   form: FormData,
@@ -172,10 +181,7 @@ async function requestEmail(
   const existing = cooldownRemaining(store.get(name)?.value);
   const retryAt = existing || Date.now() + 60_000;
   const result = {
-    message:
-      kind === "confirmation"
-        ? "If this address needs confirmation, you’ll receive an email shortly. Check your spam folder too. Wait at least a minute before requesting another email."
-        : "If this account can receive recovery emails, you’ll receive a link shortly. Check your spam folder too. Wait at least a minute before requesting another email.",
+    message: emailRequestFeedback(kind),
     retryAt,
   };
   if (existing) return result;
@@ -188,19 +194,27 @@ async function requestEmail(
   });
   try {
     const supabase = await createClient({ writable: true });
-    if (kind === "confirmation")
-      await supabase.auth.resend({
-        type: "signup",
-        email,
-        options: {
-          emailRedirectTo: new URL("/auth/confirm", origin).toString(),
-        },
+    const response =
+      kind === "confirmation"
+        ? await supabase.auth.resend({
+            type: "signup",
+            email,
+            options: {
+              emailRedirectTo: new URL("/auth/confirm", origin).toString(),
+            },
+          })
+        : await supabase.auth.resetPasswordForEmail(email, {
+            redirectTo: new URL("/auth/recovery", origin).toString(),
+          });
+    if (response.error) {
+      // Never log submitted addresses, tokens or full provider messages.
+      console.warn("[auth-email] Provider rejected request", {
+        purpose: kind,
+        status: response.error.status,
+        code: response.error.code ?? "unknown",
       });
-    else
-      await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: new URL("/auth/recovery", origin).toString(),
-      });
-    // Includes 429 and account-specific API errors without address enumeration.
+    }
+    // Keep feedback identical for successful, rejected and unknown-account cases.
     return result;
   } catch {
     return {
