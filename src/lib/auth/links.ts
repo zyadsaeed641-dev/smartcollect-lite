@@ -88,7 +88,7 @@ export function hasRecoveryMethod(claims: Record<string, unknown> | undefined) {
 export function emailRequestFeedback(kind: LinkPurpose) {
   return kind === "confirmation"
     ? "If this address needs confirmation and email delivery is available, a link may arrive shortly. Check spam too. If nothing arrives, email sending may be limited; wait before retrying, or sign in if you are already confirmed."
-    : "If an account exists and email delivery is available, a reset link may arrive shortly. Check spam too. If nothing arrives, email sending may be limited; wait before retrying.";
+    : "If this account can receive recovery emails and email delivery is available, a reset link may arrive shortly. Check spam too. If nothing arrives, email sending may be limited; wait before retrying.";
 }
 
 export function emailSendingLimited(error: { status?: number; code?: string } | null) {
