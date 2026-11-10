@@ -2337,3 +2337,8 @@ summary:focus-visible {
   cursor: pointer;
   font-weight: 600;
 }
+
+.trial-status { display:flex; align-items:center; justify-content:space-between; gap:1rem; margin-bottom:1.5rem; padding:1rem 1.25rem; border:1px solid #bed0c2; border-radius:12px; background:#eef5ee; color:#183e32; }
+.trial-status p { margin:0.35rem 0 0; font-size:0.875rem; }
+.trial-status a { flex-shrink:0; }
+@media(max-width:600px) { .trial-status { align-items:flex-start; flex-direction:column; } }

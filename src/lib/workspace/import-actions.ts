@@ -1,6 +1,7 @@
 "use server";
 import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { companyAccess, readOnlyMessage } from "@/lib/workspace/access";
 import { requireWorkspace } from "@/lib/auth/context";
 import { createClient } from "@/lib/supabase/server";
 import { uuid, validateInvoiceCreation } from "@/lib/ledger";
@@ -67,6 +68,7 @@ export async function previewCsvImport(
   resolutions: Record<string, string> = {},
 ): Promise<{ preview?: ImportPreview; error?: string }> {
   const { company } = await requireWorkspace();
+  if (!(await companyAccess(company.id)).can_write) return { error: readOnlyMessage };
   try {
     if (
       typeof csv !== "string" ||
@@ -163,6 +165,7 @@ export async function importInvoiceRows(
   rows: PlannedRow[],
 ): Promise<ImportResponse> {
   const { company } = await requireWorkspace();
+  if (!(await companyAccess(company.id)).can_write) return { error: readOnlyMessage, results: [] };
   if (companyId !== company.id)
     return {
       results: [],

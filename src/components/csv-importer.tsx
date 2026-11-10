@@ -1,4 +1,5 @@
 "use client";
+import { useWriteAccess, ReadOnlyNotice } from "./workspace-access";
 import { useId, useRef, useState, useEffect } from "react";
 import Link from "next/link";
 import { Upload, Download, ArrowRight, Check } from "lucide-react";
@@ -30,7 +31,7 @@ function friendlyMessage(message: string) {
     ? "We couldn’t confidently match these client details. Review client matches to choose an existing client or confirm a separate new one."
     : message;
 }
-export function CsvImporter() {
+function EditableCsvImporter() {
   const id = useId();
   const [csv, setCsv] = useState("");
   const [filename, setFilename] = useState("");
@@ -699,4 +700,9 @@ export function CsvImporter() {
       )}
     </>
   );
+}
+
+export function CsvImporter() {
+  const canWrite = useWriteAccess();
+  return canWrite ? <EditableCsvImporter /> : <ReadOnlyNotice />;
 }

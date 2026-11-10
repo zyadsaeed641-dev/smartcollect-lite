@@ -1,3 +1,4 @@
+import { companyAccess } from "@/lib/workspace/access";
 import Link from "next/link";
 import { workspaceData } from "@/lib/workspace/queries";
 import { InvoiceTable } from "@/components/invoice-table";
@@ -33,6 +34,7 @@ export const sectionDescriptions: Record<SectionName, string> = {
 };
 export async function WorkspaceSection({ section }: { section: SectionName }) {
   const { user, company, clients, invoices } = await workspaceData();
+  const access = await companyAccess(company.id);
   const asOf = todayUTC();
   return (
     <>
@@ -45,11 +47,11 @@ export async function WorkspaceSection({ section }: { section: SectionName }) {
           </h1>
           <p>{sectionDescriptions[section]}</p>
         </div>
-        {section === "clients" ? (
+        {section === "clients" && access.can_write ? (
           <Link className="primary-button" href="/clients/new">
             Create client
           </Link>
-        ) : section === "invoices" ? (
+        ) : section === "invoices" && access.can_write ? (
           <div className="csv-page-actions">
             <Link className="logout-button" href="/invoices/import">
               Import CSV
@@ -122,6 +124,14 @@ export async function WorkspaceSection({ section }: { section: SectionName }) {
       ) : (
         <section className="panel settings-panel">
           <h2>{company.name}</h2>
+          <p>{access.can_write ? "Your workspace is active." : "Your trial has ended. Viewing and exports stay available."} No automatic payments are taken.</p>
+          <p>To discuss and activate a subscription, <a href="mailto:zyadsaeed641@gmail.com?subject=SmartCollect%20subscription">contact Ziad</a>. Activation is manual after agreement and payment; no subscription is activated by clicking this link.</p>
+          <h3>Export your records</h3>
+          <div className="workspace-actions">
+            <a className="auth-link" href="/export?type=clients">Export clients CSV</a>
+            <a className="auth-link" href="/export?type=invoices">Export invoices CSV</a>
+            <a className="auth-link" href="/export?type=follow_up_history">Export follow-ups CSV</a>
+          </div>
           <dl>
             <div>
               <dt>Signed in as</dt>

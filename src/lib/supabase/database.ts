@@ -64,6 +64,8 @@ export type InvoiceInput = Pick<
 export type Database = {
   public: {
     Tables: {
+      company_access: Table<{ company_id: string; trial_started_at: string; trial_ends_at: string; paid_until: string | null }>;
+      follow_up_history: Table<{ id: string; company_id: string; invoice_id: string; channel: string; outcome: string; note: string; occurred_at: string; created_at: string }>;
       companies: Table<Company>;
       company_memberships: Table<{
         id: string;
@@ -80,6 +82,10 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      get_company_access: {
+        Args: { p_company_id: string };
+        Returns: { can_write: boolean; access_state: "trial" | "active" | "expired"; ends_at: string; days_remaining: number }[];
+      };
       create_invoice_with_client: {
         Args: {
           p_request_id: string;

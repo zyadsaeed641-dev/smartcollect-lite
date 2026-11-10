@@ -1,10 +1,11 @@
 "use client";
+import { useWriteAccess, ReadOnlyNotice } from "./workspace-access";
 import { useActionState, useEffect, useId, useRef, useState } from "react";
 import type { Invoice } from "@/lib/supabase/database";
 import type { FormState } from "@/lib/auth/validation";
 import { markInvoicePaid } from "@/lib/workspace/actions";
 import { moneyMinor } from "@/lib/ledger";
-export function MarkPaidForm({ invoice }: { invoice: Invoice }) {
+function EditableMarkPaidForm({ invoice }: { invoice: Invoice }) {
   const [version] = useState(invoice.updated_at);
   const [state, action, pending] = useActionState(
     markInvoicePaid.bind(null, invoice.id, version),
@@ -55,4 +56,9 @@ export function MarkPaidForm({ invoice }: { invoice: Invoice }) {
       )}
     </form>
   );
+}
+
+export function MarkPaidForm(props: React.ComponentProps<typeof EditableMarkPaidForm>) {
+  const canWrite = useWriteAccess();
+  return canWrite ? <EditableMarkPaidForm {...props} /> : <ReadOnlyNotice />;
 }

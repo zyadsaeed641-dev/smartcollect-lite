@@ -1,3 +1,6 @@
+import { companyAccess } from "@/lib/workspace/access";
+import { WorkspaceAccess } from "@/components/workspace-access";
+import { TrialStatus } from "@/components/trial-status";
 import type { Metadata } from "next";
 import { workspaceData } from "@/lib/workspace/queries";
 import { Sidebar } from "@/components/sidebar";
@@ -12,9 +15,10 @@ export default async function WorkspaceLayout({
   children: React.ReactNode;
 }) {
   const { user, company, invoices, clients } = await workspaceData();
+  const access = await companyAccess(company.id);
   const notifications = priorityAlerts(invoices, clients, company.id, todayUTC());
   return (
-    <>
+    <WorkspaceAccess canWrite={access.can_write}>
       <Sidebar
         companyName={company.name}
         invoiceTotal={invoices.length}
@@ -34,6 +38,7 @@ export default async function WorkspaceLayout({
           </div>
         </header>
         <main id="main-content" tabIndex={-1}>
+          <TrialStatus companyId={company.id} />
           {children}
         </main>
         <footer className="app-footer">
@@ -43,6 +48,6 @@ export default async function WorkspaceLayout({
           </span>
         </footer>
       </div>
-    </>
+    </WorkspaceAccess>
   );
 }
