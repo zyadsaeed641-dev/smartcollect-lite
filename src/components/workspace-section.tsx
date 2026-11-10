@@ -1,16 +1,15 @@
+import { companyAccess } from "@/lib/workspace/access";
 import Link from "next/link";
 import { workspaceData } from "@/lib/workspace/queries";
 import { InvoiceTable } from "@/components/invoice-table";
+import { ClientsDirectory } from "@/components/clients-directory";
 import { EmptyState } from "@/components/ui";
 import {
   clientBalances,
   moneyMinor,
-  invoiceCount,
-  initials,
   collectionStatus,
   todayUTC,
 } from "@/lib/ledger";
-import { visibleClientReference } from "@/lib/csv-import";
 const titles: Record<string, string> = {
   invoices: "Your invoices",
   "follow-ups": "Follow-ups",
@@ -35,6 +34,7 @@ export const sectionDescriptions: Record<SectionName, string> = {
 };
 export async function WorkspaceSection({ section }: { section: SectionName }) {
   const { user, company, clients, invoices } = await workspaceData();
+  const access = await companyAccess(company.id);
   const asOf = todayUTC();
   return (
     <>
@@ -47,11 +47,11 @@ export async function WorkspaceSection({ section }: { section: SectionName }) {
           </h1>
           <p>{sectionDescriptions[section]}</p>
         </div>
-        {section === "clients" ? (
+        {section === "clients" && access.can_write ? (
           <Link className="primary-button" href="/clients/new">
             Create client
           </Link>
-        ) : section === "invoices" ? (
+        ) : section === "invoices" && access.can_write ? (
           <div className="csv-page-actions">
             <Link className="logout-button" href="/invoices/import">
               Import CSV
@@ -88,32 +88,9 @@ export async function WorkspaceSection({ section }: { section: SectionName }) {
               />
             </section>
           )}
-          <div className="client-grid">
-            {clientBalances(clients, invoices).map((client) => (
-              <article className="panel client-card" key={client.id}>
-                <span className="client-avatar green" aria-hidden="true">
-                  {initials(client.name)}
-                </span>
-                <h2>{client.name}</h2>
-                <p>{invoiceCount(client.invoiceCount)}</p>
-                {client.billing_email && (
-                  <p className="client-contact">{client.billing_email}</p>
-                )}
-                {visibleClientReference(client.external_reference) && (
-                  <p>Reference: {client.external_reference}</p>
-                )}
-                {client.archived_at && <p>Archived client</p>}
-                {client.balances.map((balance) => (
-                  <strong key={balance.currency}>
-                    {moneyMinor(balance.amount, balance.currency)}{" "}
-                    <span className="currency-code">{balance.currency}</span>
-                  </strong>
-                ))}
-                {!client.balances.length && <p>No invoices yet</p>}
-                <small>Outstanding balance</small>
-              </article>
-            ))}
-          </div>
+          {clients.length > 0 && (
+            <ClientsDirectory clients={clientBalances(clients, invoices)} />
+          )}
         </>
       ) : section === "follow-ups" ? (
         <section className="panel">
@@ -147,6 +124,14 @@ export async function WorkspaceSection({ section }: { section: SectionName }) {
       ) : (
         <section className="panel settings-panel">
           <h2>{company.name}</h2>
+          <p>{access.can_write ? "Your workspace is active." : "Your trial has ended. Viewing and exports stay available."} No automatic payments are taken.</p>
+          <p>To discuss and activate a subscription, <a href="mailto:zyadsaeed641@gmail.com?subject=SmartCollect%20subscription">contact Ziad</a>. Activation is manual after agreement and payment; no subscription is activated by clicking this link.</p>
+          <h3>Export your records</h3>
+          <div className="workspace-actions">
+            <a className="auth-link" href="/export?type=clients">Export clients CSV</a>
+            <a className="auth-link" href="/export?type=invoices">Export invoices CSV</a>
+            <a className="auth-link" href="/export?type=follow_up_history">Export follow-ups CSV</a>
+          </div>
           <dl>
             <div>
               <dt>Signed in as</dt>

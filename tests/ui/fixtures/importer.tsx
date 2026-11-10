@@ -1,3 +1,4 @@
+import { WorkspaceAccess } from "../../../src/components/workspace-access";
 import { createRoot } from "react-dom/client";
 import { CsvImporter } from "../../../src/components/csv-importer";
 
@@ -13,6 +14,6 @@ createRoot(document.getElementById("root")!).render(
         <p>Bring invoices from your spreadsheet into one clear workspace.</p>
       </div>
     </div>
-    <CsvImporter />
+    <WorkspaceAccess canWrite={true}><CsvImporter /></WorkspaceAccess>
   </main>,
 );
