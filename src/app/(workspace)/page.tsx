@@ -1,3 +1,4 @@
+import { companyAccess } from "@/lib/workspace/access";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
@@ -34,6 +35,7 @@ export default async function Dashboard({
   }>;
 }) {
   const { user, company, invoices, clients } = await workspaceData();
+  const access = await companyAccess(company.id);
   const reportingDate = todayUTC();
   const overdueCount = invoices.filter(
     (i) => collectionStatus(i, reportingDate) === "Overdue",
@@ -99,14 +101,14 @@ export default async function Dashboard({
           Review follow-ups <ArrowRight size={17} aria-hidden="true" />
         </Link>
       </section>
-      <div className="workspace-actions">
+      {access.can_write && <div className="workspace-actions">
         <Link className="primary-button" href="/invoices/new">
           Create invoice
         </Link>
         <Link className="auth-link" href="/clients/new">
           Create client
         </Link>
-      </div>
+      </div>}
       <section className="panel invoices-panel">
         <div className="panel-heading">
           <div>

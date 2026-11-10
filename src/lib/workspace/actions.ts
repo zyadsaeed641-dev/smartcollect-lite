@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { companyAccess, readOnlyMessage } from "@/lib/workspace/access";
 import { requireWorkspace } from "@/lib/auth/context";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -28,6 +29,7 @@ export async function createClientRecord(
   form: FormData,
 ): Promise<FormState> {
   const { company } = await requireWorkspace();
+  if (!(await companyAccess(company.id)).can_write) return { error: readOnlyMessage };
   const input = validateClient(form);
   if (!input)
     return {
@@ -55,6 +57,7 @@ export async function saveInvoice(
   form: FormData,
 ): Promise<FormState> {
   const { company } = await requireWorkspace();
+  if (!(await companyAccess(company.id)).can_write) return { error: readOnlyMessage };
   if (id === null) {
     const creation = validateInvoiceCreation(form);
     if (!creation)
@@ -189,6 +192,7 @@ export async function markInvoicePaid(
   form: FormData,
 ): Promise<FormState> {
   const { company } = await requireWorkspace();
+  if (!(await companyAccess(company.id)).can_write) return { error: readOnlyMessage };
   if (
     !uuid(id) ||
     typeof version !== "string" ||

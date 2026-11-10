@@ -1,4 +1,5 @@
 "use client";
+import { useWriteAccess, ReadOnlyNotice } from "./workspace-access";
 import {
   useActionState,
   useEffect,
@@ -19,7 +20,7 @@ import {
 import { visibleClientReference } from "@/lib/csv-import";
 import { createClientRecord, saveInvoice } from "@/lib/workspace/actions";
 const subscribeToHydration = () => () => {};
-export function ManagementForm({
+function EditableManagementForm({
   kind,
   clients = [],
   invoice,
@@ -400,4 +401,9 @@ export function ManagementForm({
       </span>
     </form>
   );
+}
+
+export function ManagementForm(props: React.ComponentProps<typeof EditableManagementForm>) {
+  const canWrite = useWriteAccess();
+  return canWrite ? <EditableManagementForm {...props} /> : <ReadOnlyNotice />;
 }
