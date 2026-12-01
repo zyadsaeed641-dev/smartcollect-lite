@@ -1256,6 +1256,40 @@ td.overdue-date {
 .auth-form button {
   margin-top: 8px;
 }
+.auth-password-control {
+  position: relative;
+}
+.auth-form .auth-password-control input:not([type="hidden"]) {
+  padding-right: 142px;
+}
+.auth-form .auth-password-toggle {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  min-height: 40px;
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: #eef3ec;
+  color: #20533c;
+  padding: 0 9px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.auth-form .auth-password-toggle:hover:not(:disabled) {
+  background: #dce9da;
+}
+.auth-form .auth-password-toggle:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 2px;
+}
+.auth-next-step {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--muted);
+  margin-top: 10px;
+}
 .auth-link {
   color: var(--green);
   text-decoration: underline;
