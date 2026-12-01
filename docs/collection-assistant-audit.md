@@ -34,3 +34,21 @@ The published @ytlailabs/ilmu-openclaw-plugin documentation describes a compatib
 Deploy only after reviewing #14's manual-follow-up-deployment.md and verifying actual hosted schema, role privileges, backups and migration ledger. The new 20261202000100 migration creates a private allowance table and membership-checked RPC; its only state is generation counts. Apply ordered missing migrations only with explicit owner approval. If generation fails, disable the provider key and keep the additive schema and recorded history. Rolling back the app is preferable to deleting records. Do not enable the trial policy changes from #22 as part of this change.
 
 P1 Copilot, explainable dashboard priorities, a payment-event ledger, public landing page and synthetic demo remain separate deliverables. The first release review should focus on Auth and reminders.
+
+## Review record and verification
+
+Draft review: https://github.com/zyadsaeed641-dev/smartcollect-lite/pull/27 targets #14's branch so reviewers can isolate this iteration. Main still needs separate review of #14 and its hosted migration. Audit d7ce322, Auth fixes 75036ef / 33b8af2 / 2a5e2d6, November reminder integration 266aded, AI workflow abd280e / abd76b4 and dependency security update f687aa1.
+
+Application revision tested locally: abd76b4306a881f9feb609dd5c74d7b20c74aa87. npm ci, ESLint, TypeScript, production build and SQL syntax checks passed. npm audit --omit=dev reported no known advisories after updating Next.js from 16.4.4 to 16.4.6. No customer, hosted database or paid model was used.
+
+| Local check | Result |
+| --- | --- |
+| Unit tests, including successful model-plan parsing and provider fault simulation | 73 passed |
+| Local PostgreSQL pgTAP, including quota reservation, tenant isolation and recording | 220 passed |
+| Authenticated production-server Playwright suite with real local Auth, PostgREST, Mailpit and Chromium | 201 passed |
+| Isolated CSV import and currency dashboard UI suites | 21 and 30 passed |
+| Separate #14 non-superuser migration rehearsal | 273 assertions, 6 harness canaries and cleanup passed on retry after first database-start timeout |
+
+The browser suite covers 320, 390 and 1440 px layouts and the reminder handoff at 768 px. The Arabic fallback produced the correct remaining GBP balance, WhatsApp carried the edited body as an encoded draft, and generation left follow-up history empty. The provider success and fault tests use a simulated transport. The local quota migration was applied to the disposable application database and exercised by pgTAP; the separate non-superuser rehearsal covers the four November migrations.
+
+Principal changes are under src/lib/reminders, src/lib/workspace/reminder-actions.ts, the invoice table and follow-ups panel, src/lib/auth, the signup form, database typings, the allowance migration, and unit/pgTAP/Playwright tests. Full changed-file inventory: https://github.com/zyadsaeed641-dev/smartcollect-lite/pull/27/files
