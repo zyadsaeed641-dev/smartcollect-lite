@@ -37,7 +37,7 @@ begin
     where invoice_id = old.id and paid_after_minor = new.paid_amount_minor
       and amount_minor = new.paid_amount_minor - old.paid_amount_minor
   ) then
-    if new.status = 'paid' and old.status = 'sent' and auth.uid() is not null
+    if previous_total is not null and new.status = 'paid' and old.status = 'sent' and auth.uid() is not null
        and new.currency = old.currency and new.client_id = old.client_id then
       insert into public.invoice_payments (id, company_id, invoice_id, amount_minor, paid_after_minor, payment_date, recorded_by)
       values (gen_random_uuid(), old.company_id, old.id, new.paid_amount_minor - old.paid_amount_minor,
