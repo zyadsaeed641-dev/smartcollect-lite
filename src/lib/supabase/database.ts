@@ -44,6 +44,16 @@ export type Invoice = {
   created_at: string;
   updated_at: string;
 };
+export type InvoicePayment = {
+  id: string;
+  invoice_id: string;
+  company_id: string;
+  amount_minor: number;
+  paid_after_minor: number;
+  payment_date: string;
+  recorded_at: string;
+  recorded_by: string;
+};
 export type FollowUp = {
   id: string;
   company_id: string;
@@ -90,10 +100,15 @@ export type Database = {
         InvoiceInput & { company_id: string },
         Partial<InvoiceInput>
       >;
+      invoice_payments: Table<InvoicePayment>;
       follow_up_history: Table<FollowUp>;
     };
     Views: Record<string, never>;
     Functions: {
+      record_invoice_payment: {
+        Args: { p_request: string; p_company: string; p_invoice: string; p_version: string; p_amount: number; p_date: string };
+        Returns: string;
+      };
       reserve_reminder_attempt: { Args: { p_company: string }; Returns: boolean };
       record_manual_follow_up: {
         Args: { p_request_id: string; p_invoice_id: string; p_invoice_version: string; p_subject: string; p_body: string; p_channel: "email" | "manual"; p_confirmed: boolean };

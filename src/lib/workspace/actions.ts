@@ -7,10 +7,12 @@ import {
   validateInvoice,
   validateInvoiceCreation,
   uuid,
+  todayUTC,
 } from "@/lib/ledger";
 import type { FormState } from "@/lib/auth/validation";
 const failed = { error: "We couldn’t save your changes. Please try again." };
 function dbError(code?: string): FormState {
+  if (code === "SC003") return { error: "This edit would change recorded payment history. Review the invoice payments first." };
   if (code === "23505")
     return {
       error:
@@ -217,20 +219,15 @@ export async function markInvoicePaid(
         error:
           "This invoice changed. Close and reopen its details before marking it as paid.",
       };
-    const updated = await db
-      .from("invoices")
-      .update({
-        status: "paid",
-        paid_amount_minor: invoice.total_amount_minor,
-        paid_at: new Date().toISOString(),
-      })
-      .eq("company_id", company.id)
-      .eq("id", id)
-      .eq("status", "sent")
-      .eq("updated_at", version)
-      .select("id")
-      .maybeSingle();
-    if (updated.error) return dbError(updated.error.code);
+    const updated = await db.rpc("record_invoice_payment", {
+      p_request: crypto.randomUUID(),
+      p_company: company.id,
+      p_invoice: id,
+      p_version: version,
+      p_amount: invoice.total_amount_minor - invoice.paid_amount_minor,
+      p_date: todayUTC(),
+    });
+    if (updated.error && updated.error.code !== "SC003") return dbError(updated.error.code);
     if (!updated.data) {
       const { data: current } = await db
         .from("invoices")

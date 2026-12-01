@@ -36,4 +36,4 @@
 
 - **November 2026.** Existing ledger, Supabase RLS/Auth, onboarding, invoice and client management, CSV import, multi-currency dashboard, manual follow-up branch, directory pagination and Auth fixes.
 - **December 2026, initial iteration.** Auth integration and multilingual reminder composer, constrained server-side provider adapter, usage limits and WhatsApp handoff in #27.
-- **December 2026, product iteration.** Scoped Copilot, recommendation rules, public product/demo routes, release runbook, and verified integration of earlier pagination changes. This timeline records development and does not establish eligibility or real-user testing.
+- **December 2026, product iteration.** Scoped Copilot, recommendation rules, public product/demo routes, a separately reviewed payment-history ledger, release runbook, and verified integration of earlier pagination changes. This timeline records development and does not establish eligibility or real-user testing.

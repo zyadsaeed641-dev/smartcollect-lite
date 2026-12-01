@@ -3,7 +3,7 @@ import type { FollowUpActivity } from "./follow-ups.ts";
 import { outstandingMinor } from "./ledger.ts";
 import type { Invoice } from "./supabase/database.ts";
 
-export function collectionRecommendations(invoices: Invoice[], history: FollowUpActivity[], today: string) {
+export function collectionRecommendations(invoices: Invoice[], history: FollowUpActivity[], today: string, recentPayments: ReadonlyMap<string, string> = new Map()) {
   const activity = new Map<string, { count: number; last: string }>();
   for (const row of history) {
     const previous = activity.get(row.invoice_id);
@@ -24,16 +24,18 @@ export function collectionRecommendations(invoices: Invoice[], history: FollowUp
     if (days < -7) return [];
     const followUp = activity.get(invoice.id);
     const recent = !!followUp && daysFromDue(followUp.last, today) < 3;
+    const paymentDate = recentPayments.get(invoice.id);
     const largest = outstandingMinor(invoice) === highest.get(invoice.currency);
-    const score = (days >= 14 ? 5 : days > 0 ? 3 : 1) + Number(largest) - (recent ? 2 : 0);
+    const score = (days >= 14 ? 5 : days > 0 ? 3 : 1) + Number(largest) - (recent ? 2 : 0) - Number(!!paymentDate);
     const priority = score >= 5 ? "High" : score >= 3 ? "Medium" : "Low";
     const reason = [
       days > 0 ? `${days} days overdue` : days === 0 ? "Due today" : `Due in ${-days} days`,
       largest ? `Largest outstanding invoice balance in ${invoice.currency}` : null,
       followUp ? `${followUp.count} recorded follow-ups, last on ${followUp.last}` : null,
-      invoice.paid_amount_minor > 0 ? "Partial payment reflected in balance" : null,
+      paymentDate ? `Payment recorded for ${paymentDate}` : null,
+      !paymentDate && invoice.paid_amount_minor > 0 ? "Partial payment reflected in balance" : null,
     ].filter(Boolean).join(" · ");
-    const action = recent ? "Review recent contact before following up" : days > 0 ? "Prepare a payment reminder" : "Review the upcoming payment";
+    const action = recent ? "Review recent contact before following up" : paymentDate ? "Review recent payment before contacting" : days > 0 ? "Prepare a payment reminder" : "Review the upcoming payment";
     return [{ invoice, days, score, priority, reason, action }];
   }).sort((a, b) => b.score - a.score || b.days - a.days || a.invoice.id.localeCompare(b.invoice.id));
 }
