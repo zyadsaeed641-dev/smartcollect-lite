@@ -94,6 +94,7 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      reserve_reminder_attempt: { Args: { p_company: string }; Returns: boolean };
       record_manual_follow_up: {
         Args: { p_request_id: string; p_invoice_id: string; p_invoice_version: string; p_subject: string; p_body: string; p_channel: "email" | "manual"; p_confirmed: boolean };
         Returns: FollowUp[];
