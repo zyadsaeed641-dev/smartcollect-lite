@@ -92,7 +92,7 @@ export async function WorkspaceSection({ section }: { section: SectionName }) {
           )}
           <div className="client-grid">
             {clientBalances(clients, invoices).map((client) => (
-              <article className="panel client-card" key={client.id}>
+              <article id={`client-${client.id}`} className="panel client-card" key={client.id}>
                 <span className="client-avatar green" aria-hidden="true">
                   {initials(client.name)}
                 </span>

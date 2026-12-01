@@ -2438,3 +2438,15 @@ summary:focus-visible {
   cursor: pointer;
   font-weight: 600;
 }
+
+.collection-panel { padding: clamp(1rem, 3vw, 1.75rem); }
+.collection-panel h2 { font-size: 1.2rem; font-weight: 700; margin-bottom: .75rem; }
+.collection-list, .collection-totals { list-style: none; margin: 0; padding: 0; }
+.collection-list li { display: flex; flex-wrap: wrap; gap: .7rem 1.5rem; justify-content: space-between; border-top: 1px solid var(--border, #dce6e0); padding: 1rem 0; overflow-wrap: anywhere; }
+.collection-list p { margin-top: .25rem; }
+.collection-amount { display: flex; gap: .5rem .75rem; flex-wrap: wrap; align-items: center; }
+.collection-questions { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.collection-questions a { white-space: normal; text-align: left; }
+.collection-questions a[aria-current="page"] { box-shadow: inset 0 0 0 2px #277053; }
+.collection-answer { display: grid; gap: 1rem; }
+.collection-totals li { display: flex; gap: .75rem; margin-bottom: .5rem; }

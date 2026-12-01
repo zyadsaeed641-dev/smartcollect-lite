@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   FileText,
   Send,
+  Sparkles,
   Users,
   Settings,
   ChevronDown,
@@ -16,6 +17,7 @@ const navigation = [
   { label: "Dashboard", href: "/", icon: LayoutDashboard },
   { label: "Invoices", href: "/invoices", icon: FileText },
   { label: "Follow-ups", href: "/follow-ups", icon: Send },
+  { label: "Copilot", href: "/copilot", icon: Sparkles },
   { label: "Clients", href: "/clients", icon: Users },
   { label: "Settings", href: "/settings", icon: Settings },
 ];
