@@ -9,7 +9,7 @@ export default function AuthLayout({
 }) {
   return (
     <main id="main-content" tabIndex={-1} className="auth-shell">
-      <Link href="/" className="brand">
+      <Link href="/welcome" className="brand">
         <span className="brand-symbol">
           <CheckCheck size={23} aria-hidden="true" />
         </span>
