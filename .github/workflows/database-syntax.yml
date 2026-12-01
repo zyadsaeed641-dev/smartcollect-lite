@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "supabase/**"
+      - "tests/migration-rehearsal/**"
       - "scripts/check_database_sql.py"
       - "scripts/requirements-sql.txt"
       - ".github/workflows/database-syntax.yml"

@@ -44,6 +44,19 @@ export type Invoice = {
   created_at: string;
   updated_at: string;
 };
+export type FollowUp = {
+  id: string;
+  company_id: string;
+  invoice_id: string;
+  channel: "email" | "phone" | "manual";
+  outcome: "logged" | "sent" | "failed";
+  note: string;
+  subject: string | null;
+  request_id: string | null;
+  occurred_at: string;
+  recorded_at: string;
+  recorded_by: string | null;
+};
 export type ClientInput = Pick<
   Client,
   "name" | "billing_email" | "external_reference"
@@ -77,9 +90,14 @@ export type Database = {
         InvoiceInput & { company_id: string },
         Partial<InvoiceInput>
       >;
+      follow_up_history: Table<FollowUp>;
     };
     Views: Record<string, never>;
     Functions: {
+      record_manual_follow_up: {
+        Args: { p_request_id: string; p_invoice_id: string; p_invoice_version: string; p_subject: string; p_body: string; p_channel: "email" | "manual"; p_confirmed: boolean };
+        Returns: FollowUp[];
+      };
       create_invoice_with_client: {
         Args: {
           p_request_id: string;

@@ -67,6 +67,9 @@ jobs:
           path: |
             test-results/**/dashboard.png
             test-results/**/invoices.png
+            test-results/**/follow-ups.png
+            test-results/**/reminder-composer.png
+            test-results/**/reminder-draft.png
             test-results/csv-ux/**/upload.png
             test-results/csv-ux/**/preview.png
             test-results/csv-ux/**/results.png
