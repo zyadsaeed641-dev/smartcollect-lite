@@ -5,7 +5,6 @@ import { ClientsDirectory } from "@/components/clients-directory";
 import { EmptyState } from "@/components/ui";
 import {
   clientBalances,
-  moneyMinor,
   todayUTC,
 } from "@/lib/ledger";
 import { FollowUpsPanel } from "./follow-ups-panel";
