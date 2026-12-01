@@ -214,6 +214,11 @@ export function InvoiceTable({
           ["sent", "paid"].includes(selectedInvoice.status) && (
             <MarkPaidForm key={selectedInvoice.id} invoice={selectedInvoice} />
           )}
+        {selectedInvoice?.collection === "Overdue" && (
+          <Link className="auth-link dialog-edit" href={`/follow-ups#reminder-${selectedInvoice.id}`}>
+            Prepare payment reminder
+          </Link>
+        )}
         {selectedInvoice && (
           <Link
             className="auth-link dialog-edit"

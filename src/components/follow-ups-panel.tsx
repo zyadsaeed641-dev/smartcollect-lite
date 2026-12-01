@@ -14,6 +14,8 @@ import {
   type ReminderTone, type FollowUpActivity, type FollowUpRequest,
 } from "@/lib/follow-ups";
 import { loadFollowUp, recordFollowUp, type FollowUpContext } from "@/lib/workspace/follow-up-actions";
+import { generateReminder } from "@/lib/workspace/reminder-actions";
+import type { Language, Length } from "@/lib/reminders/draft";
 import { pendingReminders, keepPendingReminder, clearPendingReminder } from "@/lib/follow-up-pending";
 
 type ComposerHandle = { open: () => void };
@@ -96,7 +98,7 @@ export function FollowUpsPanel({ invoices, clients, companyName, recoveryScope, 
               <div><h3>{client?.name ?? "Unavailable client"}</h3><p className="follow-up-number">{invoice.invoice_number}</p><p>Due {reminderDate(invoice.due_on)} <span className={upcoming ? "" : "follow-up-overdue"}>· {dueLabel(invoice.due_on, asOf)}</span></p>
                 <p className="follow-up-last">{last ? `Last recorded ${confirmedReminder(last) ? "reminder" : "activity"} ${contactAge(last.recorded_at, now)}.` : historyAvailable ? "No follow-ups recorded." : "History unavailable."}</p></div>
               <div className="follow-up-card-action"><strong>{moneyMinor(outstandingMinor(invoice), invoice.currency)} <span>{invoice.currency}</span></strong>
-                <button className="primary-button" type="button" disabled={!recoveryReady || recoveryError} aria-label={`Prepare reminder for ${invoice.invoice_number}`} onClick={(e) => open(invoice, e.currentTarget)}>Prepare reminder</button></div>
+                <button className="primary-button" type="button" id={`reminder-${invoice.id}`} disabled={!recoveryReady || recoveryError} aria-label={`Prepare reminder for ${invoice.invoice_number}`} onClick={(e) => open(invoice, e.currentTarget)}>Prepare reminder</button></div>
             </article>;
           })}
         </div>}
@@ -136,6 +138,11 @@ function ReminderComposer({ invoice, companyName, activity, pendingRequest, reco
   const requestId = useRef<string | null>(pendingRequest?.requestId ?? null);
   const [context, setContext] = useState<FollowUpContext | null>(null);
   const [tone, setTone] = useState<ReminderTone>("Friendly");
+  const [language, setLanguage] = useState<Language>("English");
+  const [length, setLength] = useState<Length>("Short");
+  const [sourceLabel, setSourceLabel] = useState("Template");
+  const [generated, setGenerated] = useState(false);
+  const [generating, setGenerating] = useState(false);
   const [pendingTone, setPendingTone] = useState<ReminderTone | null>(null);
   const [subject, setSubject] = useState(pendingRequest?.subject ?? "");
   const [body, setBody] = useState(pendingRequest?.body ?? "");
@@ -172,6 +179,7 @@ function ReminderComposer({ invoice, companyName, activity, pendingRequest, reco
     const last = latestReminder([...source.history, ...activity], invoice.id);
     const template = reminderTemplate(source.invoice, source.client.name, companyName, next, source.now.slice(0, 10), last);
     if (!template) return;
+    setSourceLabel("Template"); setGenerated(false);
     setSubject(template.subject); setBody(template.body); setTone(next); setEdited(false); setPendingTone(null); setConfirmed(false);
   }
   async function refresh(older = false) {
@@ -207,6 +215,19 @@ function ReminderComposer({ invoice, companyName, activity, pendingRequest, reco
       const input = part === "subject" ? subjectInput.current : bodyInput.current;
       input?.focus(); input?.select();
     }
+  }
+  async function generate() {
+    if (!context || loadGate.current || saveGate.current || locked || stale || needsRefresh) return;
+    loadGate.current = true;
+    setLoading(true); setGenerating(true); setConfirmed(false); setError(""); setMessage("");
+    try {
+      const draft = await generateReminder(invoice.id, context.invoice.updated_at, tone, language, length);
+      if (draft.error !== undefined) { setError(draft.error); setNeedsRefresh(true); return; }
+      setSubject(draft.subject); setBody(draft.body); setSourceLabel(draft.source);
+      setGenerated(true); setEdited(true); setPendingTone(null);
+      setMessage([draft.source + " draft ready.", draft.reason, "Review before sending."].filter(Boolean).join(" "));
+    } catch { setError("Generation was interrupted. Your current draft is kept."); }
+    finally { loadGate.current = false; setLoading(false); setGenerating(false); }
   }
   async function record() {
     if (saveGate.current || loadGate.current || saved || !context || !confirmed || needsRefresh || context.historyError || recoveryError || (stale && !frozenRef.current)) return;
@@ -248,7 +269,7 @@ function ReminderComposer({ invoice, companyName, activity, pendingRequest, reco
     <div className="reminder-dialog-heading"><h2 id={`${id}-title`}>{saved ? "Reminder recorded" : eligible ? "Prepare reminder" : "Follow-up history"}</h2><button type="button" ref={closeButton} className="logout-button" onClick={close} aria-label="Close reminder"><X size={18} aria-hidden="true" /></button></div>
     <p id={`${id}-intro`}>Prepare and send the message yourself. Only your explicit confirmation creates a sent record.</p>
     {(error || message || (!eligible && context)) && <p ref={feedback} tabIndex={-1} className={error ? "form-error" : "form-message"} role={error ? "alert" : "status"}>{error || message || "This invoice does not need a payment reminder. Its recorded history is kept below."}</p>}
-    {loading && <p role="status">Loading invoice and recorded activity…</p>}
+    {loading && <p role="status">{generating ? "Preparing reminder…" : "Loading invoice and recorded activity…"} </p>}
     {saving && <p role="status">Recording your sent confirmation…</p>}
     {frozen && !saving && !saved && <div className="reminder-retry"><p>Your record is not confirmed yet. Details are kept unchanged so you can check it safely.</p><button type="button" className="primary-button" disabled={loading || needsRefresh || !!context?.historyError || recoveryError} onClick={() => void record()}>Retry record safely</button>
       {context && (needsRefresh || context.historyError) && <button type="button" className="logout-button" disabled={loading} onClick={() => void refresh()}>Reload invoice and history</button>}</div>}
@@ -263,11 +284,19 @@ function ReminderComposer({ invoice, companyName, activity, pendingRequest, reco
         {!saved && <>
         {!eligible && frozen && <p className="form-message">This invoice no longer needs a reminder. Retrying only checks your earlier record; it cannot create a new record for a paid invoice.</p>}
         <fieldset className="reminder-tones" disabled={locked || loading || needsRefresh || stale}><legend>Choose a tone</legend>{tones.map((item) => <label key={item}><input type="radio" name={`${id}-tone`} value={item} checked={tone === item} onChange={() => { setTone(item); setConfirmed(false); if (edited) setPendingTone(item); else applyTemplate(item); }} />{item}</label>)}</fieldset>
+        {current.due_on < context.now.slice(0, 10) && <fieldset className="reminder-tones" disabled={locked || loading || needsRefresh || stale}>
+          <legend>Draft options</legend>
+          <label>Language <select value={language} onChange={(e) => setLanguage(e.target.value as Language)}>{["English","Arabic","Malay"].map((name) => <option key={name}>{name}</option>)}</select></label>
+          <label>Length <select value={length} onChange={(e) => setLength(e.target.value as Length)}>{["Short","Detailed"].map((name) => <option key={name}>{name}</option>)}</select></label>
+          <button type="button" className="logout-button" onClick={() => void generate()}>{generated ? "Regenerate reminder" : "Generate AI reminder"}</button>
+          <span>{sourceLabel} draft{edited ? " · generating replaces the current text" : ""}</span>
+        </fieldset>}
         {pendingTone && <p className="form-message">Your edits are kept. <button type="button" className="text-link" disabled={locked || loading || needsRefresh || stale} onClick={() => applyTemplate(pendingTone)}>Use {pendingTone} template</button> to replace them.</p>}
         <div className="form-field"><label htmlFor={`${id}-subject`}>Subject <span className="reminder-limit">200 characters maximum</span></label><input id={`${id}-subject`} ref={subjectInput} value={subject} maxLength={400} readOnly={locked} disabled={loading} onChange={(e) => { setSubject(e.target.value); setEdited(true); setConfirmed(false); }} /></div>
-        <div className="form-field"><label htmlFor={`${id}-body`}>Message <span className="reminder-limit">10,000 characters maximum</span></label><textarea id={`${id}-body`} ref={bodyInput} value={body} maxLength={20000} rows={11} readOnly={locked} disabled={loading} onChange={(e) => { setBody(e.target.value); setEdited(true); setConfirmed(false); }} /></div>
+        <div className="form-field"><label htmlFor={`${id}-body`}>Message <span className="reminder-limit">10,000 characters maximum</span></label><textarea id={`${id}-body`} ref={bodyInput} dir="auto" value={body} maxLength={20000} rows={11} readOnly={locked} disabled={loading} onChange={(e) => { setBody(e.target.value); setEdited(true); setConfirmed(false); }} /></div>
         {invalid && <p className="csv-warning">{invalid}</p>}
         <div className="workspace-actions reminder-copy-actions"><button type="button" className="primary-button" disabled={loading || !!invalid || !eligible || needsRefresh || stale} onClick={() => void copy("message")}><Copy size={16} aria-hidden="true" /> Copy message</button><button type="button" className="logout-button" disabled={loading || !subject || !eligible || needsRefresh || stale} onClick={() => void copy("subject")}>Copy subject</button>
+          {!invalid && eligible && !loading && !needsRefresh && !stale && <a className="logout-button" target="_blank" rel="noopener noreferrer" href={"https://wa.me/?text=" + encodeURIComponent(body)}>Open WhatsApp draft</a>}
           {draft.href && !invalid && eligible && !needsRefresh && !stale && <a className="logout-button" href={draft.href}><Mail size={16} aria-hidden="true" /> Open email draft</a>}</div>
         <p className="reminder-helper">{draft.reason}</p>
         {!saved && <section className="reminder-record" aria-label="Confirm a manually sent reminder">

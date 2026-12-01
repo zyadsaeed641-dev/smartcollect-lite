@@ -387,3 +387,35 @@ test("unavailable pending-request storage prevents any attempted write", async (
   expect((await account.client.from("follow_up_history").select("id")).data).toEqual([]);
   await accessible(page);
 });
+
+test("Arabic reminder fallback uses current balance and prepares WhatsApp without recording", async ({ page, context }) => {
+  const account = await registerAccount({ company: true });
+  await context.addCookies(account.cookies());
+  const invoice = await seed(account);
+  const row = await invoice();
+  await page.goto("/follow-ups");
+  await prepare(page);
+  await dialog(page).getByLabel("Language").selectOption("Arabic");
+  await dialog(page).getByRole("button", { name: "Generate AI reminder" }).click();
+  await expect(body(page)).toHaveValue(/الرصيد المستحق: £80\.00 GBP/);
+  await expect(dialog(page).getByRole("status")).toContainText("Template draft ready");
+  const href = await dialog(page).getByRole("link", { name: "Open WhatsApp draft" }).getAttribute("href");
+  expect(new URL(href!).searchParams.get("text")).toEqual(await body(page).inputValue());
+  await expect(dialog(page).getByRole("button", { name: "Mark as sent" })).toBeDisabled();
+  const history = await account.client.from("follow_up_history").select("id").eq("invoice_id", row.id);
+  expect(history.data).toEqual([]);
+});
+
+test("tablet invoice details lead to the same overdue reminder without page overflow", async ({ page, context }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  const account = await registerAccount({ company: true });
+  await context.addCookies(account.cookies());
+  const invoice = await seed(account);
+  const row = await invoice("TABLET-42");
+  await page.goto("/invoices");
+  await page.getByRole("button", { name: /TABLET-42/ }).first().click();
+  await page.getByRole("link", { name: "Prepare payment reminder" }).click();
+  await expect(page).toHaveURL(new RegExp("/follow-ups#reminder-" + row.id + "$"));
+  await prepare(page, "TABLET-42");
+  await accessible(page);
+});

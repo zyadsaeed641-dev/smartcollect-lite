@@ -1,0 +1,23 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+set local search_path=public,extensions;
+select plan(8);
+insert into auth.users(id,aud,role,email) values
+ ('00000000-0000-4000-8000-000000000291','authenticated','authenticated','quota@example.invalid');
+set local role authenticated;
+set local request.jwt.claims='{"sub":"00000000-0000-4000-8000-000000000291","role":"authenticated"}';
+create temporary table quota_fixture as select public.create_company('Quota test') id;
+select ok(not public.reserve_reminder_attempt(gen_random_uuid()),'foreign company denied');
+select ok((select bool_and(public.reserve_reminder_attempt(id)) from quota_fixture, generate_series(1,10)), 'first ten requests succeed');
+select ok(not public.reserve_reminder_attempt(id),'eleventh request denied') from quota_fixture;
+select ok(not has_table_privilege('authenticated','private.reminder_allowances','UPDATE'),'client cannot reset counters');
+select ok(not has_function_privilege('anon','public.reserve_reminder_attempt(uuid)','EXECUTE'),'anonymous cannot consume allowance');
+reset role;
+select is((select attempts from private.reminder_allowances where scope='global'),10,'denied request rolls back global increment');
+update private.reminder_allowances set day = day - 1;
+set local role authenticated;
+select ok(public.reserve_reminder_attempt(id),'next UTC day allows requests again') from quota_fixture;
+reset role;
+select is((select attempts from private.reminder_allowances where scope='global'),1,'next period starts at one');
+select * from finish();
+rollback;
