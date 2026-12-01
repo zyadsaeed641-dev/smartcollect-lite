@@ -4,17 +4,18 @@ import { CollectionRecommendations } from "@/components/collection-recommendatio
 import { collectionQuestions, collectionQuestion, collectionRecommendations, outstandingByCurrency } from "@/lib/collection";
 
 import { moneyMinor, todayUTC } from "@/lib/ledger";
-import { followUpData } from "@/lib/workspace/follow-up-queries";
+import { followUpData, recentPaymentsForCollection } from "@/lib/workspace/follow-up-queries";
 
 export const metadata: Metadata = { title: "Collection Copilot" };
 
 export default async function Copilot({ searchParams }: { searchParams: Promise<{ question?: string }> }) {
   const { invoices, clients, activity, historyAvailable } = await followUpData();
+  const recentPayments = await recentPaymentsForCollection();
   const question = collectionQuestion((await searchParams).question);
   const today = todayUTC();
   const weekday = new Date(today + "T00:00:00Z").getUTCDay();
   const daysToSunday = (7 - weekday) % 7;
-  const rows = collectionRecommendations(invoices, activity, today);
+  const rows = collectionRecommendations(invoices, activity, today, recentPayments);
   const overdue = rows.filter(row => row.days > 0);
   const due = rows.filter(row => row.days <= 0 && -row.days <= daysToSunday);
   const totals = outstandingByCurrency(invoices);

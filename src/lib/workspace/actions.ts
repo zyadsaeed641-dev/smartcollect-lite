@@ -11,6 +11,7 @@ import {
 import type { FormState } from "@/lib/auth/validation";
 const failed = { error: "We couldn’t save your changes. Please try again." };
 function dbError(code?: string): FormState {
+  if (code === "SC003") return { error: "This edit would change recorded payment history. Review the invoice payments first." };
   if (code === "23505")
     return {
       error:

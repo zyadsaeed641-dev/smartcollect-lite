@@ -7,7 +7,7 @@ import {
 import { DashboardFinances } from "@/components/dashboard-finances";
 import { dashboardCurrencies } from "@/lib/dashboard-currencies";
 import { InvoiceTable } from "@/components/invoice-table";
-import { followUpData } from "@/lib/workspace/follow-up-queries";
+import { followUpData, recentPaymentsForCollection } from "@/lib/workspace/follow-up-queries";
 import { CollectionRecommendations } from "@/components/collection-recommendations";
 import { collectionRecommendations } from "@/lib/collection";
 import {
@@ -31,8 +31,9 @@ export default async function Dashboard({
   }>;
 }) {
   const { user, company, invoices, clients, activity, historyAvailable } = await followUpData();
+  const recentPayments = await recentPaymentsForCollection();
   const reportingDate = todayUTC();
-  const actions = collectionRecommendations(invoices, activity, reportingDate).slice(0, 4);
+  const actions = collectionRecommendations(invoices, activity, reportingDate, recentPayments).slice(0, 4);
   const { welcome, confirmed, password_reset } = await searchParams;
   return (
     <>
