@@ -8,6 +8,6 @@ export const metadata: Metadata = {
   title: sectionPageTitles["clients"],
   description: sectionDescriptions["clients"],
 };
-export default function Clients() {
-  return WorkspaceSection({ section: "clients" });
+export default async function Clients({ searchParams }: { searchParams: Promise<{ client?: string }> }) {
+  return WorkspaceSection({ section: "clients", selectedClient: (await searchParams).client });
 }

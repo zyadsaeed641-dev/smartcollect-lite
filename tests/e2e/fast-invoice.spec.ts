@@ -32,6 +32,67 @@ const payload = (number = "INV-0001", clientId: string | null = null) => ({
   due_on: dayOffset(-1),
 });
 
+test("invoice and client pages show twenty rows at a time with independent search filters", async ({
+  page,
+  context,
+}) => {
+  const account = await registerAccount({ company: true });
+  await context.addCookies(account.cookies());
+  const clients = Array.from({ length: 25 }, (_, index) => ({
+    company_id: account.companyId,
+    name: `Client ${String(index + 1).padStart(2, "0")}`,
+    billing_email: `client-${index + 1}@example.invalid`,
+    external_reference: `REF-${index + 1}`,
+  }));
+  const seeded = await account.client.from("clients").insert(clients).select("id,name");
+  expect(seeded.error?.code).toBeUndefined();
+  expect(seeded.data).toHaveLength(25);
+  const invoices = seeded.data!.map((client, index) => ({
+    ...payload(`PAGE-${String(index + 1).padStart(3, "0")}`, client.id),
+    company_id: account.companyId,
+  }));
+  const inserted = await account.client.from("invoices").insert(invoices);
+  expect(inserted.error?.code).toBeUndefined();
+
+  await page.goto("/");
+  await expect(page.locator(".invoices-panel .table-scroll tbody tr")).toHaveCount(8);
+  await page.goto("/invoices");
+  await expect(page.locator(".table-scroll tbody tr")).toHaveCount(20);
+  await page.getByRole("combobox", { name: "Sort invoices" }).selectOption("Oldest first");
+  await expect(page.locator(".table-scroll tbody tr")).toHaveCount(20);
+  const invoicePages = page.getByRole("navigation", { name: "Invoice pages" });
+  await expect(invoicePages).toContainText("Page 1 of 2");
+  await invoicePages.getByRole("button", { name: "Next" }).click();
+  await expect(page.locator(".table-scroll tbody tr")).toHaveCount(5);
+  await expect(invoicePages).toContainText("Page 2 of 2");
+  await page.getByRole("textbox", { name: "Search invoices" }).fill("PAGE-025");
+  await expect(page.locator(".table-scroll tbody tr")).toHaveCount(1);
+  await expect(page.getByRole("status").filter({ hasText: "1 matching invoices" })).toBeVisible();
+  await page.getByRole("textbox", { name: "Search invoices" }).fill("");
+  await page.getByRole("combobox", { name: "Filter invoice status" }).selectOption("Paid");
+  await expect(page.getByRole("heading", { name: "No invoices found" })).toBeVisible();
+  await page.getByRole("combobox", { name: "Filter invoice status" }).selectOption("All statuses");
+  await expect(page.locator(".table-scroll tbody tr")).toHaveCount(20);
+
+  await page.goto("/clients");
+  await expect(page.locator(".client-card")).toHaveCount(20);
+  await page.getByRole("combobox", { name: "Sort clients" }).selectOption("Name Z–A");
+  await expect(page.locator(".client-card").first()).toContainText("Client 25");
+  await page.getByRole("combobox", { name: "Sort clients" }).selectOption("Name A–Z");
+  const clientPages = page.getByRole("navigation", { name: "Client pages" });
+  await clientPages.getByRole("button", { name: "Next" }).click();
+  await expect(page.locator(".client-card")).toHaveCount(5);
+  await page.getByRole("searchbox", { name: "Search clients" }).fill("Client 25");
+  await expect(page.locator(".client-card")).toHaveCount(1);
+  await expect(page.locator(".client-card")).toContainText("Client 25");
+  await page.getByRole("searchbox", { name: "Search clients" }).fill("");
+  await page.getByRole("combobox", { name: "Filter clients" }).selectOption("Archived");
+  await expect(page.getByText("No clients match your search or filter.")).toBeVisible();
+  await page.getByRole("combobox", { name: "Filter clients" }).selectOption("All clients");
+  await expect(page.locator(".client-card")).toHaveCount(20);
+  await accessible(page);
+});
+
 test("inline creation saves both records once and immediately updates paid status and balances", async ({
   page,
   context,

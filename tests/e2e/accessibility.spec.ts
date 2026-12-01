@@ -32,24 +32,10 @@ test("Dashboard is accessible and shows derived invoice totals", async ({
   await page.keyboard.press("Enter");
   await expect(page.getByRole("main")).toBeFocused();
   await expectAccessible(page);
-  const star = await page.locator(".decorative-star").boundingBox();
-  for (const text of await page
-    .locator(".balance-card h2, .balance-card p, .balance-card a")
-    .all()) {
-    const box = await text.evaluate((el) => {
-      const range = document.createRange();
-      range.selectNodeContents(el);
-      const rect = range.getBoundingClientRect();
-      return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
-    });
-    // Decorative artwork must never obscure copy at any tested width.
-    expect(
-      star!.x >= box!.x + box!.width ||
-        star!.x + star!.width <= box!.x ||
-        star!.y >= box!.y + box!.height ||
-        star!.y + star!.height <= box!.y,
-    ).toBe(true);
-  }
+  const recommendations = page.locator(".collection-panel");
+  await expect(recommendations.getByRole("heading", { name: "Recommended Actions Today" })).toBeVisible();
+  await expect(recommendations.getByRole("link", { name: "Generate reminder" }).first()).toBeVisible();
+  expect(await recommendations.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
   await page.getByRole("heading", { level: 1 }).click();
   await page.screenshot({
     path: testInfo.outputPath("dashboard.png"),

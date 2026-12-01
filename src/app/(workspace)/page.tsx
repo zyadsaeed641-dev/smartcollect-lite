@@ -3,17 +3,15 @@ import Link from "next/link";
 import {
   ArrowUpRight,
   CalendarDays,
-  ArrowRight,
-  Sparkles,
-  Send,
 } from "lucide-react";
 import { DashboardFinances } from "@/components/dashboard-finances";
 import { dashboardCurrencies } from "@/lib/dashboard-currencies";
 import { InvoiceTable } from "@/components/invoice-table";
-import { workspaceData } from "@/lib/workspace/queries";
+import { followUpData } from "@/lib/workspace/follow-up-queries";
+import { CollectionRecommendations } from "@/components/collection-recommendations";
+import { collectionRecommendations } from "@/lib/collection";
 import {
   todayUTC,
-  collectionStatus,
 } from "@/lib/ledger";
 
 export const metadata: Metadata = {
@@ -32,11 +30,9 @@ export default async function Dashboard({
     password_reset?: string;
   }>;
 }) {
-  const { user, company, invoices, clients } = await workspaceData();
+  const { user, company, invoices, clients, activity, historyAvailable } = await followUpData();
   const reportingDate = todayUTC();
-  const overdueCount = invoices.filter(
-    (i) => collectionStatus(i, reportingDate) === "Overdue",
-  ).length;
+  const actions = collectionRecommendations(invoices, activity, reportingDate).slice(0, 4);
   const { welcome, confirmed, password_reset } = await searchParams;
   return (
     <>
@@ -82,22 +78,7 @@ export default async function Dashboard({
         companyId={company.id}
         asOf={reportingDate}
       />
-      <section className="insight-banner">
-        <span className="insight-icon">
-          <Sparkles size={22} aria-hidden="true" />
-        </span>
-        <div>
-          <strong>Good work deserves to get paid.</strong>
-          <p>
-            You have {overdueCount} overdue{" "}
-            {overdueCount === 1 ? "invoice" : "invoices"}. A friendly follow-up
-            could make all the difference.
-          </p>
-        </div>
-        <Link href="/follow-ups">
-          Review follow-ups <ArrowRight size={17} aria-hidden="true" />
-        </Link>
-      </section>
+      <CollectionRecommendations rows={actions} clients={clients} historyAvailable={historyAvailable} />
       <div className="workspace-actions">
         <Link className="primary-button" href="/invoices/new">
           Create invoice
@@ -119,52 +100,13 @@ export default async function Dashboard({
             View all invoices <ArrowUpRight size={17} aria-hidden="true" />
           </Link>
         </div>
-        <InvoiceTable items={invoices} clients={clients} asOf={reportingDate} />
+        <InvoiceTable
+          items={invoices.slice(0, 8)}
+          clients={clients}
+          asOf={reportingDate}
+          preview
+        />
       </section>
-      <div className="bottom-grid">
-        <section className="panel followup-panel">
-          <div className="panel-heading">
-            <div>
-              <h2>
-                <Send size={17} aria-hidden="true" /> Manual follow-ups
-              </h2>
-              <p>A professional reminder, ready when you are.</p>
-            </div>
-            <span className="subtle-pill">Manual mode</span>
-          </div>
-          <div className="dashboard-manual-followups">
-            <p>{overdueCount ? `${overdueCount} overdue ${overdueCount === 1 ? "invoice is" : "invoices are"} ready for a reminder.` : "Nothing overdue. A little breathing room."} You review and send each message yourself.</p>
-            <Link className="text-link" href="/follow-ups">Prepare a reminder <ArrowRight size={16} aria-hidden="true" /></Link>
-          </div>
-        </section>
-        <section className="balance-card">
-          <div className="eyebrow">A HEALTHIER CASH FLOW</div>
-          <svg
-            className="decorative-star"
-            aria-hidden="true"
-            viewBox="0 0 100 100"
-            fill="none"
-          >
-            <path
-              d="M50 8v84M8 50h84M20 20l60 60M20 80l60-60"
-              stroke="currentColor"
-              strokeWidth="9"
-            />
-          </svg>
-          <h2>
-            More time for
-            <br />
-            your next big idea.
-          </h2>
-          <p>
-            Keep your invoices organised and your client relationships feeling
-            human.
-          </p>
-          <Link href="/clients">
-            Meet your clients <ArrowUpRight size={17} aria-hidden="true" />
-          </Link>
-        </section>
-      </div>
       <p className="workspace-note">
         Your company’s invoice records. Paid statuses are recorded manually; no
         payments or emails are sent.
