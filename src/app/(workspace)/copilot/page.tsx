@@ -47,7 +47,7 @@ export default async function Copilot({ searchParams }: { searchParams: Promise<
           <ol>{clientTotals.filter(row => row.currency === currency)
             .sort((a, b) => a.balance > b.balance ? -1 : a.balance < b.balance ? 1 : a.client.name.localeCompare(b.client.name))
             .slice(0, 5).map(({ client, balance }) => <li key={client.id}>
-              <Link href={`/clients#client-${client.id}`}>{client.name}</Link> · {moneyMinor(balance, currency)}
+              <Link href={`/clients?client=${client.id}`}>{client.name}</Link> · {moneyMinor(balance, currency)}
             </li>)}</ol>
         </div>)}
       </section> : question === "balances" ? null :
