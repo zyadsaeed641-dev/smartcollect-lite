@@ -405,3 +405,17 @@ test("Arabic reminder fallback uses current balance and prepares WhatsApp withou
   const history = await account.client.from("follow_up_history").select("id").eq("invoice_id", row.id);
   expect(history.data).toEqual([]);
 });
+
+test("tablet invoice details lead to the same overdue reminder without page overflow", async ({ page, context }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  const account = await registerAccount({ company: true });
+  await context.addCookies(account.cookies());
+  const invoice = await seed(account);
+  const row = await invoice("TABLET-42");
+  await page.goto("/invoices");
+  await page.getByRole("button", { name: /TABLET-42/ }).first().click();
+  await page.getByRole("link", { name: "Prepare payment reminder" }).click();
+  await expect(page).toHaveURL(new RegExp("/follow-ups#reminder-" + row.id + "$"));
+  await prepare(page, "TABLET-42");
+  await accessible(page);
+});
