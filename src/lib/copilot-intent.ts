@@ -21,6 +21,8 @@ export async function interpretQuestion(question: string, config: ProviderConfig
   const signals = questionSignals(question);
   // Send only application-defined labels. User text and workspace data stay local.
   if (!signals.length) return null;
+  // A provider can only return one of these labels; a single candidate needs no inference.
+  if (signals.length === 1) return { intent: signals[0], source: "Local interpretation" as const };
   const response = await chatJson(config, 'Select one collection screen from the supplied signals. draft means write a reminder, week means payments expected this week, clients ranks client balances, balances totals by currency, overdue lists late invoices, today prioritizes contact, summary gives an overview. Return JSON with only the key intent and a value from the signals.',
     JSON.stringify({ signals }), reserve, transport);
   if ("value" in response && response.value && typeof response.value === "object" &&
