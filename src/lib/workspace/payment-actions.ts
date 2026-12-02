@@ -18,7 +18,8 @@ export async function recordPayment(id: string, version: string, _state: FormSta
     return { error: "Enter a valid amount and payment date.", complete: true };
   try {
     const db = await createClient({ writable: true });
-    const { data: invoice } = await db.from("invoices").select("currency").eq("company_id", company.id).eq("id", id).maybeSingle();
+    const { data: invoice, error: lookupError } = await db.from("invoices").select("currency").eq("company_id", company.id).eq("id", id).maybeSingle();
+    if (lookupError) return { error: "Could not confirm the invoice. Retry with the same amount and date." };
     if (!invoice) return { error: "This invoice is unavailable.", complete: true };
     const amount = parseAmount(rawAmount.trim(), invoice.currency);
     if (!amount) return { error: "Enter a positive amount with the precision of the invoice currency.", complete: true };
