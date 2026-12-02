@@ -1,8 +1,14 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { siteOrigin, supabaseConfig } from "@/lib/supabase/config";
+import { demoOnly, siteOrigin, supabaseConfig } from "@/lib/supabase/config";
 
 export async function proxy(request: NextRequest) {
+  if (demoOnly()) {
+    if (request.method !== "GET" && request.method !== "HEAD")
+      return new NextResponse(null, { status: 405 });
+    if (!["/welcome", "/robots.txt", "/favicon.ico"].includes(request.nextUrl.pathname))
+      return NextResponse.redirect(new URL("/welcome", request.url));
+  }
   const config = supabaseConfig();
   const pending = new Map<string, { value: string; options: CookieOptions }>();
   const cacheHeaders: Record<string, string> = {};

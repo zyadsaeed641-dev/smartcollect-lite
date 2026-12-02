@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, CheckCheck, FileText, ListChecks, MessageSquareText } from "lucide-react";
+import { demoOnly } from "@/lib/supabase/config";
 import { CollectionDemo } from "./collection-demo";
 
 const title = "SmartCollect AI — Your Intelligent Invoice Collection Assistant";
@@ -12,11 +13,12 @@ export const metadata: Metadata = {
 };
 
 export default function Welcome() {
+  const preview = demoOnly();
   return (
     <main id="main-content" className="marketing">
       <header className="marketing-header">
         <a href="#main-content" className="brand"><CheckCheck aria-hidden="true" /> SmartCollect AI</a>
-        <Link href="/login" className="auth-link">Sign in</Link>
+        {preview ? <span>Demo only</span> : <Link href="/login" className="auth-link">Sign in</Link>}
       </header>
       <section className="marketing-hero">
         <div>
@@ -24,7 +26,7 @@ export default function Welcome() {
           <h1>Get paid faster.<br />Follow up smarter.</h1>
           <p>Know what’s outstanding and who needs a reminder. SmartCollect gives freelancers and small teams a clear view of collections, from invoice to follow-up.</p>
           <div className="marketing-actions">
-            <Link className="primary-button" href="/signup">Create a workspace <ArrowRight size={18} aria-hidden="true" /></Link>
+            {!preview && <Link className="primary-button" href="/signup">Create a workspace <ArrowRight size={18} aria-hidden="true" /></Link>}
             <a className="logout-button" href="#demo">Explore the demo</a>
           </div>
         </div>
@@ -38,7 +40,7 @@ export default function Welcome() {
           <article><MessageSquareText aria-hidden="true" /><h3>Prepare a reminder</h3><p>Choose a language and tone, review the draft, and open it in email or WhatsApp when you’re ready.</p></article>
         </div>
       </section>
-      <footer className="marketing-footer"><span>SmartCollect AI</span><Link href="/signup">Create a workspace</Link></footer>
+      <footer className="marketing-footer"><span>SmartCollect AI</span>{preview ? <span>No accounts or live data</span> : <Link href="/signup">Create a workspace</Link>}</footer>
     </main>
   );
 }

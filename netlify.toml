@@ -1,0 +1,6 @@
+[build]
+  command = "env -u NEXT_PUBLIC_SUPABASE_URL -u NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY -u SITE_URL -u REMINDER_AI_KEY SMARTCOLLECT_DEMO_ONLY=1 npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "24"
