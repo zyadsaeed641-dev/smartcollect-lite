@@ -24,7 +24,7 @@ export function supabaseConfig() {
 
 export function siteOrigin() {
   try {
-    const url = new URL(process.env.SITE_URL ?? "");
+    const url = new URL(process.env.NEXT_PUBLIC_SMARTCOLLECT_STAGE_ORIGIN || process.env.SITE_URL || "");
     const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
     if (url.protocol !== "https:" && !(local && url.protocol === "http:"))
       return null;
