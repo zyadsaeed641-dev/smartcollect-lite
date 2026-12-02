@@ -48,8 +48,15 @@ test("invalid, truncated, unavailable and rate-limited responses use only the in
     async () => completion({ intent: "week" }, "length"),
     async () => new Response("", { status: 429 }),
     async () => new Response("", { status: 503 }),
-  ]) assert.deepEqual(await interpretQuestion("What payments are due this week?", freeProvider(env), reserve, transport),
-    { intent: "week", source: "Local interpretation" });
+  ]) {
+    let called = false;
+    const result = await interpretQuestion("What outstanding payments are due this week?", freeProvider(env), reserve, (...args) => {
+      called = true;
+      return transport(...args);
+    });
+    assert.equal(called, true);
+    assert.deepEqual(result, { intent: "week", source: "Local interpretation" });
+  }
   assert.equal(await interpretQuestion("Call Alice on 012345678", freeProvider(env), reserve), null);
   assert.equal(await interpretQuestion("x".repeat(301), freeProvider(env), reserve), null);
 });
@@ -65,4 +72,25 @@ test("reminders validate all language, tone and length combinations using Groq p
         });
         assert.equal(result.source, "AI-assisted");
       }
+});
+
+test("unambiguous questions route locally without consuming shared inference quota", async () => {
+  for (const [question, intent] of [
+    ["Which invoices are overdue?", "overdue"],
+    ["ما هي الدفعات المتوقعة هذا الأسبوع؟", "week"],
+    ["Tulis peringatan", "draft"],
+  ]) {
+    let reservations = 0;
+    let calls = 0;
+    const result = await interpretQuestion(question, freeProvider(env), async () => {
+      reservations++;
+      return true;
+    }, async () => {
+      calls++;
+      return completion({ intent });
+    });
+    assert.deepEqual(result, { intent, source: "Local interpretation" });
+    assert.equal(reservations, 0);
+    assert.equal(calls, 0);
+  }
 });
