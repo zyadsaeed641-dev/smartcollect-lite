@@ -7,7 +7,7 @@ import {
   tones,
   type ReminderTone,
 } from "@/lib/follow-ups";
-import { createClient } from "@/lib/supabase/server";
+import { inferenceConfig, reserveInference } from "./inference";
 import { compose, type Language, type Length } from "@/lib/reminders/draft";
 import { generatePlan } from "@/lib/reminders/provider";
 
@@ -39,18 +39,8 @@ export async function generateReminder(
   const previous = latestReminder(context.history, id)?.recorded_at;
   const generation = await generatePlan(
     { tone, language, length, daysOverdue, previousReminder: !!previous },
-    async () => {
-      const db = await createClient();
-      const result = await db.rpc("reserve_reminder_attempt", {
-        p_company: context.invoice.company_id,
-      });
-      return !result.error && result.data === true;
-    },
-    {
-      endpoint: process.env.REMINDER_AI_ENDPOINT,
-      model: process.env.REMINDER_AI_MODEL,
-      key: process.env.REMINDER_AI_KEY,
-    },
+    () => reserveInference(context.invoice.company_id),
+    inferenceConfig(),
   );
   return {
     ...compose(

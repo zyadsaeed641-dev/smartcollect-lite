@@ -27,9 +27,21 @@ test("record exact payments, reject a concurrent stale write and preserve histor
   await expect(page.getByText("£90.00 GBP remaining")).toBeVisible();
   await expect(page.getByText("£5.00 was already recorded", { exact: false })).toBeVisible();
   await page.getByLabel("Amount (GBP)").fill("32.17");
+  await page.route("**/payments", async route => {
+    if (route.request().method() === "POST" && route.request().headers()["next-action"]) {
+      await route.fetch();
+      await route.abort();
+    } else await route.continue();
+  });
+  await page.getByRole("button", { name: "Record payment" }).click();
+  await expect(page.locator(".payment-form").getByRole("alert")).toContainText("Retry with the same amount and date");
+  await page.unroute("**/payments");
+  await page.reload();
+  await expect(page.getByLabel("Amount (GBP)")).toHaveValue("32.17");
+  await expect(page.getByText("£57.83 GBP remaining")).toBeVisible();
   await page.getByRole("button", { name: "Record payment" }).click();
   await expect(page.getByText("£57.83 GBP remaining")).toBeVisible();
-  await expect(page.getByText("£32.17", { exact: true })).toBeVisible();
+  await expect(page.getByText("£32.17", { exact: true })).toHaveCount(1);
   await page.getByLabel("Amount (GBP)").fill("57.83");
   await page.getByRole("button", { name: "Record payment" }).click();
   await expect(page.getByText("£0.00 GBP remaining")).toBeVisible();

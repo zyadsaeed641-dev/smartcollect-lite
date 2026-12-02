@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(13);
+select plan(15);
 insert into auth.users(id,aud,role,email) values
  ('00000000-0000-4000-8000-000000000301','authenticated','authenticated','payment-a@example.invalid'),
  ('00000000-0000-4000-8000-000000000302','authenticated','authenticated','payment-b@example.invalid');
@@ -21,6 +21,8 @@ select is((select count(*) from invoice_payments),1::bigint,'replay creates no e
 select throws_ok($$select record_invoice_payment('00000000-0000-4000-8000-000000000331',company_id,id,updated_at,2346,'2025-01-03') from payment_fixture$$,'22023',null,'changed replay is denied');
 select throws_ok($$select record_invoice_payment('00000000-0000-4000-8000-000000000332',company_id,id,updated_at,6656,'2025-01-05') from payment_fixture$$,'22023',null,'overpayment is denied');
 select throws_ok($$update invoices set paid_amount_minor=0 where invoice_number='PAY-1'$$,'SC003',null,'direct updates cannot erase history');
+select throws_ok($$update invoices set status='paid',paid_at=now(),paid_amount_minor=total_amount_minor where invoice_number='PAY-1'$$,'SC003',null,'direct settlement cannot invent payment history');
+select throws_ok($$update invoices set issued_on='2025-01-04' where invoice_number='PAY-1'$$,'SC003',null,'issue date cannot invalidate a payment');
 select lives_ok($$select record_invoice_payment('00000000-0000-4000-8000-000000000332',company_id,id,updated_at,6655,'2025-01-05') from payment_fixture$$,'exact settlement records');
 select is((select paid_at from invoices where invoice_number='PAY-1'),'2025-01-05T00:00:00Z'::timestamptz,'settlement uses supplied date');
 select ok(not has_table_privilege('authenticated','invoice_payments','INSERT'),'direct payment inserts forbidden');

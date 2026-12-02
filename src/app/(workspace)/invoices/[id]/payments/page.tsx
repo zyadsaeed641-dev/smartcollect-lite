@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 export const metadata: Metadata = { title: "Invoice payments" };
 
 export default async function Payments({ params }: { params: Promise<{ id: string }> }) {
-  const { company } = await requireWorkspace();
+  const { company, user } = await requireWorkspace();
   const { id } = await params;
   if (!uuid(id)) notFound();
   const db = await createClient();
@@ -26,7 +26,7 @@ export default async function Payments({ params }: { params: Promise<{ id: strin
       <h1>Payments for {invoice.invoice_number}</h1><p>{moneyMinor(outstandingMinor(invoice), invoice.currency)} {invoice.currency} remaining</p>
     </div></div>
     {payments.error ? <p className="form-error" role="alert">Payment history is unavailable. Refresh before recording a payment.</p> : <>
-      {invoice.status === "sent" && <RecordPaymentForm id={id} version={invoice.updated_at} currency={invoice.currency} issued={invoice.issued_on} today={todayUTC()} />}
+      {invoice.status === "sent" && <RecordPaymentForm scope={user.id + ":" + company.id} id={id} version={invoice.updated_at} currency={invoice.currency} issued={invoice.issued_on} today={todayUTC()} />}
       <section className="panel collection-panel">
         <h2>Payment history</h2>
         {!payments.data?.length && !opening && <p>No payments recorded for this invoice.</p>}
