@@ -68,13 +68,19 @@ test("multilingual question interpretation falls back safely without a provider"
   await seed(account, "Studio Cedar", "GBP");
   await page.goto("/copilot");
   const input = page.getByLabel("Ask in English, Arabic or Malay");
-  for (const question of ["Which invoices are overdue?", "ما هي الفواتير المتأخرة؟", "Apakah invois tertunggak?"]) {
+  for (const [question, intent] of [
+    ["Which invoices are overdue?", "overdue"],
+    ["ما هي الدفعات المتوقعة هذا الأسبوع؟", "week"],
+    ["Pelanggan dengan baki terbesar?", "clients"],
+  ]) {
     await input.fill(question);
     await page.getByRole("button", { name: "Ask Copilot" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Local interpretation" })).toBeVisible();
+    const answer = page.getByRole("status").filter({ hasText: "Local interpretation" }).getByRole("link");
+    await expect(answer).toHaveAttribute("href", `/copilot?question=${intent}`);
+    await expect(input).toHaveValue(question);
   }
   await page.screenshot({ path: info.outputPath("copilot-question.png"), fullPage: true });
   await page.getByRole("status").filter({ hasText: "Local interpretation" }).getByRole("link").click();
-  await expect(page.getByRole("heading", { name: "Overdue invoices" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Largest client balances by currency" })).toBeVisible();
   await expect(page.getByText(/Studio Cedar/).first()).toBeVisible();
 });
