@@ -2523,3 +2523,8 @@ summary:focus-visible {
 .payment-form { display: grid; gap: .8rem; justify-items: start; margin-bottom: 1rem; }
 .payment-form label { display: grid; gap: .25rem; }
 .payment-form input { font: inherit; padding: .55rem; border: 1px solid #78988a; border-radius: .4rem; }
+
+.copilot-question { margin-bottom: 1rem; display: grid; gap: .5rem; }
+.copilot-question label { font-weight: 650; }
+.copilot-question > div:first-of-type { display: flex; flex-wrap: wrap; gap: .6rem; }
+.copilot-question input { flex: 1 1 14rem; min-width: 0; max-width: 100%; padding: .65rem; border: 1px solid #78988a; border-radius: .4rem; }

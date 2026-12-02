@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CollectionRecommendations } from "@/components/collection-recommendations";
+import { CopilotQuestion } from "@/components/copilot-question";
 import { collectionQuestions, collectionQuestion, collectionRecommendations, outstandingByCurrency } from "@/lib/collection";
 
 import { moneyMinor, todayUTC } from "@/lib/ledger";
@@ -29,6 +30,7 @@ export default async function Copilot({ searchParams }: { searchParams: Promise<
     outstandingByCurrency(invoicesByClient.get(client.id) ?? []).map(([currency, balance]) => ({ client, currency, balance }))) : [];
   return <>
     <div className="page-heading"><div><h1>Collection Copilot<span>.</span></h1><p>Review your invoices, decide who to contact, and prepare payment reminders.</p></div></div>
+    <CopilotQuestion />
     <nav className="collection-questions" aria-label="Suggested questions">
       {Object.entries(collectionQuestions).map(([key, label]) =>
         <Link key={key} className="logout-button" aria-current={key === question ? "page" : undefined} href={`/copilot?question=${key}`}>{label}</Link>)}
