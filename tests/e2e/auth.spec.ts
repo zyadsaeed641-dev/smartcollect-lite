@@ -93,9 +93,10 @@ test("unauthenticated requests cannot render application or onboarding data", as
 
 test("signup confirms by explicit POST and creates only the current user's company", async ({
   page,
-}) => {
+}, info) => {
   const account = newCredentials();
   await page.goto("/signup");
+  await page.screenshot({ path: info.outputPath("signup.png"), fullPage: true });
   await accessible(page);
   await page.getByLabel("Email address", { exact: true }).fill(account.email);
   await page.getByLabel("Password", { exact: true }).fill(account.password);
@@ -127,6 +128,7 @@ test("signup confirms by explicit POST and creates only the current user's compa
     .getByRole("button", { name: "Confirm email and continue" })
     .click();
   await expect(page).toHaveURL("/onboarding?confirmed=1");
+  await page.screenshot({ path: info.outputPath("onboarding.png"), fullPage: true });
   await accessible(page);
   await page.getByLabel("Company name", { exact: true }).fill("My new studio");
   await page.locator(".auth-form").evaluate((form) => {

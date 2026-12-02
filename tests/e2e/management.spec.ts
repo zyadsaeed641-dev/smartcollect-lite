@@ -60,7 +60,7 @@ async function fillInvoice(page: Page, clientId: string) {
 test("create clients and invoices, edit and reload persisted records, and reconcile currency totals", async ({
   page,
   context,
-}) => {
+}, info) => {
   const account = await registerAccount({ company: true });
   await context.addCookies(account.cookies());
   await page.goto("/invoices");
@@ -75,6 +75,7 @@ test("create clients and invoices, edit and reload persisted records, and reconc
   ).toBeVisible();
   await page.goto("/clients/new");
   await expect(page.getByLabel("Client name")).toBeVisible();
+  await page.screenshot({ path: info.outputPath("new-client.png"), fullPage: true });
   await accessible(page);
   await page.getByLabel("Client name").fill("Acme Studio");
   await page
@@ -99,6 +100,7 @@ test("create clients and invoices, edit and reload persisted records, and reconc
   ).toBeVisible();
   await page.goto("/invoices/new");
   await fillInvoice(page, c.data!.id);
+  await page.screenshot({ path: info.outputPath("new-invoice.png"), fullPage: true });
   await accessible(page);
   await page
     .getByRole("button", { name: "Create invoice", exact: true })
