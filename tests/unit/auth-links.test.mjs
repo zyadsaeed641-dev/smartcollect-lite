@@ -85,13 +85,13 @@ test("untrusted proof cookies are bounded, structured and never authorization by
   ])
     assert.equal(decodeProof(input, "recovery"), null);
 });
-test("password reset requires matching 12–128 character passwords without trimming", () => {
-  for (const value of ["x".repeat(12), "x".repeat(128), "  a password  "])
+test("password reset requires matching passwords within the signup limits without trimming", () => {
+  for (const value of ["x".repeat(12), "x".repeat(72), "é".repeat(36), "  a password  "])
     assert.equal(
       newPassword(form({ password: value, confirm_password: value })),
       value,
     );
-  for (const value of ["", "short", "x".repeat(129)])
+  for (const value of ["", "short", "x".repeat(73), "é".repeat(37)])
     assert.equal(
       newPassword(form({ password: value, confirm_password: value })),
       null,

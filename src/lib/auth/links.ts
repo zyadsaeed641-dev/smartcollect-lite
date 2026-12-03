@@ -1,3 +1,5 @@
+import { validNewPassword } from "./validation.ts";
+
 // Link syntax only. Supabase must verify every proof before it authorizes a session.
 export type LinkProof =
   | { code: string }
@@ -58,8 +60,7 @@ export function newPassword(form: FormData) {
   const password = form.get("password");
   const confirm = form.get("confirm_password");
   return typeof password === "string" &&
-    password.length >= 12 &&
-    password.length <= 128 &&
+    validNewPassword(password) &&
     password === confirm
     ? password
     : null;

@@ -52,7 +52,7 @@ export async function signup(
   const values = credentials(form, true);
   if (!values)
     return {
-      error: "Use a valid email address and a password of 12–128 characters.",
+      error: "Use a valid email address and a password of at least 12 characters and at most 72 bytes.",
     };
   const origin = siteOrigin();
   if (!supabaseConfig() || !origin) return unavailable;
@@ -247,7 +247,7 @@ export async function resetPassword(
   if (!password)
     return {
       error:
-        "Use a password of 12–128 characters and enter the same password in both fields.",
+        "Use a password of at least 12 characters and at most 72 bytes and enter the same password in both fields.",
     };
   if (!supabaseConfig()) return unavailable;
   const proof = await consumeLink("recovery");

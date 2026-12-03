@@ -103,7 +103,7 @@ export function AuthForm({
                 }
                 required
                 minLength={kind === "login" ? 1 : 12}
-                maxLength={128}
+                maxLength={kind === "login" ? 128 : undefined}
                 aria-describedby={kind === "login" ? undefined : "password-help"}
                 disabled={blocked}
               />
@@ -120,8 +120,8 @@ export function AuthForm({
             </div>
             {kind !== "login" && (
               <p id="password-help">
-                Use 12–128 characters. Choose a password you don’t use
-                elsewhere.
+                Use at least 12 characters, up to 72 bytes. Some characters
+                use more than one byte. Choose a password you don’t use elsewhere.
               </p>
             )}
           </>
@@ -137,7 +137,6 @@ export function AuthForm({
               autoComplete="new-password"
               required
               minLength={12}
-              maxLength={128}
               disabled={blocked}
             />
             <button

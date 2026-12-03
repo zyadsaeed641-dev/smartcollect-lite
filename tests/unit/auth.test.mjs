@@ -144,3 +144,9 @@ test("public config rejects secret/legacy keys and non-HTTPS remote URLs", () =>
     }
   }
 });
+
+test("signup checks the UTF-8 password limit without restricting existing short logins", () => {
+  for (const [password, accepted] of [["x".repeat(72), true], ["x".repeat(73), false], ["é".repeat(36), true], ["é".repeat(37), false]]) {
+    assert.equal(!!credentials(form({ email: "stage@example.invalid", password }), true), accepted);
+  }
+});

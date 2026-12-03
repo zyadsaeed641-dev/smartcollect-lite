@@ -388,7 +388,7 @@ test("cross-device recovery validates passwords before using the link and blocks
   await page
     .getByRole("button", { name: "Update password", exact: true })
     .click();
-  await expect(page.locator(".auth-form [role=alert]")).toContainText("12–128");
+  await expect(page.locator(".auth-form [role=alert]")).toContainText("at most 72 bytes");
   await expect(page.locator(".auth-form [role=alert]")).toBeFocused();
   await accessible(page);
   const value = password();

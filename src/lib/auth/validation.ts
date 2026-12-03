@@ -7,6 +7,10 @@ export type FormState = {
 };
 export const initialFormState: FormState = {};
 
+export function validNewPassword(value: string) {
+  return [...value].length >= 12 && new TextEncoder().encode(value).length <= 72;
+}
+
 export function credentials(form: FormData, signup = false) {
   const rawEmail = form.get("email");
   const password = form.get("password");
@@ -14,7 +18,7 @@ export function credentials(form: FormData, signup = false) {
   const email = rawEmail.trim();
   if (email.length > 320 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
     return null;
-  if (!password || password.length > 128 || (signup && password.length < 12))
+  if (!password || password.length > 128 || (signup && !validNewPassword(password)))
     return null;
   return { email, password };
 }
