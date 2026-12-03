@@ -1,11 +1,9 @@
-// Isolation for this preview-only branch; never merge it into a production branch.
+// Deploy only to the dedicated competition site; do not merge into the main application.
 const netlify = process.env.NETLIFY === "true";
-const expectedSite = "e5e73599-e80f-4cac-bcd6-e25239208ed0";
-const id = process.env.REVIEW_ID ?? "";
-const origin = /^\d+$/.test(id) ? `https://deploy-preview-${id}--coruscating-horse-c17790.netlify.app` : "";
-if (netlify && (process.env.CONTEXT !== "deploy-preview" || process.env.SITE_ID !== expectedSite ||
-  !origin || process.env.DEPLOY_PRIME_URL?.replace(/\/$/, "") !== origin)) {
-  throw new Error("SmartCollect staging can only build on its designated Netlify Deploy Preview.");
+const origin = "https://smartcollect-hackathon.netlify.app";
+if (netlify && (process.env.SITE_ID !== "13930039-309d-4501-92c5-10f400cd364d" ||
+  process.env.CONTEXT !== "production" || process.env.BRANCH !== "release/hackathon-isolated-site")) {
+  throw new Error("SmartCollect competition builds are restricted to the designated isolated Netlify site and branch.");
 }
 const config = netlify ? {
   env: {
