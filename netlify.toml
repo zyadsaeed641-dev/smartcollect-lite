@@ -4,3 +4,7 @@
 
 [build.environment]
   NODE_VERSION = "24"
+
+# This separate project did not auto-install the runtime on its first deploy.
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
