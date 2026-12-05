@@ -388,16 +388,16 @@ test("unavailable pending-request storage prevents any attempted write", async (
   await accessible(page);
 });
 
-test("Arabic reminder fallback uses current balance and prepares WhatsApp without recording", async ({ page, context }) => {
+test("English reminder fallback uses current balance and prepares WhatsApp without recording", async ({ page, context }) => {
   const account = await registerAccount({ company: true });
   await context.addCookies(account.cookies());
   const invoice = await seed(account);
   const row = await invoice();
   await page.goto("/follow-ups");
   await prepare(page);
-  await dialog(page).getByLabel("Language").selectOption("Arabic");
-  await dialog(page).getByRole("button", { name: "Generate AI reminder" }).click();
-  await expect(body(page)).toHaveValue(/الرصيد المستحق: £80\.00 GBP/);
+  await expect(dialog(page).getByLabel("Language")).toHaveCount(0);
+  await dialog(page).getByRole("button", { name: "Generate reminder draft" }).click();
+  await expect(body(page)).toHaveValue(/The remaining balance on invoice REM-1 is £80\.00 GBP/);
   await expect(dialog(page).getByRole("status")).toContainText("Template draft ready");
   const href = await dialog(page).getByRole("link", { name: "Open WhatsApp draft" }).getAttribute("href");
   expect(new URL(href!).searchParams.get("text")).toEqual(await body(page).inputValue());

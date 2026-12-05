@@ -35,7 +35,7 @@ export default function Welcome() {
         <div>
           <article><FileText aria-hidden="true" /><h3>Track invoices</h3><p>Create invoices or import a CSV. See what clients owe in each currency.</p></article>
           <article><ListChecks aria-hidden="true" /><h3>Choose who to contact</h3><p>Use Copilot and see why an invoice is recommended before following up.</p></article>
-          <article><MessageSquareText aria-hidden="true" /><h3>Prepare a reminder</h3><p>Choose a language and tone, review the draft, and open it in email or WhatsApp when you’re ready.</p></article>
+          <article><MessageSquareText aria-hidden="true" /><h3>Prepare a reminder</h3><p>Draft an English payment reminder, review it, and open it in email or WhatsApp when you’re ready.</p></article>
         </div>
       </section>
       <footer className="marketing-footer"><span>SmartCollect AI</span><Link href="/signup">Create a workspace</Link></footer>

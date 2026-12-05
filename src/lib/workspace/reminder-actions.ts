@@ -8,19 +8,17 @@ import {
   type ReminderTone,
 } from "@/lib/follow-ups";
 import { inferenceConfig, reserveInference } from "./inference";
-import { compose, type Language, type Length } from "@/lib/reminders/draft";
+import { compose, type Length } from "@/lib/reminders/draft";
 import { generatePlan } from "@/lib/reminders/provider";
 
 export async function generateReminder(
   id: string,
   version: string,
   tone: ReminderTone,
-  language: Language,
   length: Length,
 ) {
   if (
     !tones.includes(tone) ||
-    !["English", "Arabic", "Malay"].includes(language) ||
     !["Short", "Detailed"].includes(length)
   )
     return { error: "Choose a supported reminder format." } as const;
@@ -33,6 +31,7 @@ export async function generateReminder(
     return {
       error: "Review the latest invoice before generating a reminder.",
     } as const;
+  const language = "English";
   const today = context.now.slice(0, 10);
   const daysOverdue = daysFromDue(context.invoice.due_on, today);
   if (daysOverdue <= 0) return { error: "Choose an overdue invoice." } as const;

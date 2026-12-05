@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { interpretQuestion } from "../../src/lib/copilot-intent.ts";
+import { assistantGreeting, interpretQuestion, questionSignals } from "../../src/lib/copilot-intent.ts";
 import { freeProvider, groqEndpoint, groqModel } from "../../src/lib/reminders/chat.ts";
 import { generatePlan } from "../../src/lib/reminders/provider.ts";
 
@@ -21,11 +21,9 @@ test("Groq requires affirmative free-plan configuration, pins endpoint and pins 
   ]) assert.deepEqual(freeProvider({ ...env, ...override }), {});
 });
 
-test("multilingual routing sends allowlisted intent signals only", async () => {
+test("English routing sends allowlisted intent signals only", async () => {
   for (const input of [
     "Which clients have the largest outstanding balances? joe@example.invalid INV-500 Alice",
-    "من هم أكبر العملاء حسب الرصيد المستحق؟ joe@example.invalid",
-    "Pelanggan dengan baki terbesar? joe@example.invalid",
   ]) {
     const result = await interpretQuestion(input, freeProvider(env), reserve, async (url, request) => {
       const body = JSON.parse(request.body);
@@ -77,8 +75,8 @@ test("reminders validate all language, tone and length combinations using Groq p
 test("unambiguous questions route locally without consuming shared inference quota", async () => {
   for (const [question, intent] of [
     ["Which invoices are overdue?", "overdue"],
-    ["ما هي الدفعات المتوقعة هذا الأسبوع؟", "week"],
-    ["Tulis peringatan", "draft"],
+    ["What payments are expected this week?", "week"],
+    ["Write a reminder", "draft"],
   ]) {
     let reservations = 0;
     let calls = 0;
@@ -93,4 +91,16 @@ test("unambiguous questions route locally without consuming shared inference quo
     assert.equal(reservations, 0);
     assert.equal(calls, 0);
   }
+});
+
+test("natural English prompts route locally", () => {
+  assert.match(assistantGreeting("How are you?"), /ready to help/);
+  assert.equal(assistantGreeting("Hey, what invoices are overdue?"), null);
+  assert.deepEqual(questionSignals("What’s new today?"), ["summary"]);
+  assert.deepEqual(questionSignals("What’s the situation today?"), ["summary"]);
+  assert.deepEqual(questionSignals("What should we do today?"), ["today"]);
+  assert.deepEqual(questionSignals("What’s the priority today?"), ["today"]);
+  assert.deepEqual(questionSignals("Write a professional reminder"), ["draft"]);
+  assert.deepEqual(questionSignals("ما هي الدفعات المتوقعة هذا الأسبوع؟"), []);
+  assert.deepEqual(questionSignals("Pelanggan dengan baki terbesar?"), []);
 });

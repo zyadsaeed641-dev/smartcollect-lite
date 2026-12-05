@@ -53,34 +53,11 @@ test("the public demo uses synthetic figures and prepares an editable local draf
   await page.screenshot({ path: info.outputPath("welcome.png"), fullPage: true });
   await page.getByRole("button", { name: "Priorities" }).click();
   await page.getByRole("button", { name: "Draft reminder" }).click();
-  await page.getByLabel("Language").selectOption("Arabic");
+  await expect(page.getByLabel("Language")).toHaveCount(0);
   await page.getByRole("button", { name: "Generate sample draft" }).click();
-  await expect(page.getByRole("textbox", { name: "Editable sample draft" })).toHaveValue(/الرصيد المستحق/);
+  await expect(page.getByRole("textbox", { name: "Editable sample draft" })).toHaveValue(/The remaining balance on invoice INV-1042 is £1,000\.00 GBP/);
   await page.getByRole("button", { name: "Copilot" }).click();
   await page.getByLabel("Suggested question").selectOption("week");
   await expect(page.getByText(/Juniper Works owes/)).toBeVisible();
   await expect(page.getByText(/North Studio owes/)).toHaveCount(0);
-});
-
-test("multilingual question interpretation falls back safely without a provider", async ({ page, context }, info) => {
-  const account = await registerAccount({ company: true });
-  await context.addCookies(account.cookies());
-  await seed(account, "Studio Cedar", "GBP");
-  await page.goto("/copilot");
-  const input = page.getByLabel("Ask in English, Arabic or Malay");
-  for (const [question, intent] of [
-    ["Which invoices are overdue?", "overdue"],
-    ["ما هي الدفعات المتوقعة هذا الأسبوع؟", "week"],
-    ["Pelanggan dengan baki terbesar?", "clients"],
-  ]) {
-    await input.fill(question);
-    await page.getByRole("button", { name: "Ask Copilot" }).click();
-    const answer = page.getByRole("status").filter({ hasText: "Local interpretation" }).getByRole("link");
-    await expect(answer).toHaveAttribute("href", `/copilot?question=${intent}`);
-    await expect(input).toHaveValue(question);
-  }
-  await page.screenshot({ path: info.outputPath("copilot-question.png"), fullPage: true });
-  await page.getByRole("status").filter({ hasText: "Local interpretation" }).getByRole("link").click();
-  await expect(page.getByRole("heading", { name: "Largest client balances by currency" })).toBeVisible();
-  await expect(page.getByText(/Studio Cedar/).first()).toBeVisible();
 });

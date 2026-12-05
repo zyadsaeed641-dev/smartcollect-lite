@@ -15,7 +15,7 @@ import {
 } from "@/lib/follow-ups";
 import { loadFollowUp, recordFollowUp, type FollowUpContext } from "@/lib/workspace/follow-up-actions";
 import { generateReminder } from "@/lib/workspace/reminder-actions";
-import type { Language, Length } from "@/lib/reminders/draft";
+import type { Length } from "@/lib/reminders/draft";
 import { pendingReminders, keepPendingReminder, clearPendingReminder } from "@/lib/follow-up-pending";
 
 type ComposerHandle = { open: () => void };
@@ -138,7 +138,6 @@ function ReminderComposer({ invoice, companyName, activity, pendingRequest, reco
   const requestId = useRef<string | null>(pendingRequest?.requestId ?? null);
   const [context, setContext] = useState<FollowUpContext | null>(null);
   const [tone, setTone] = useState<ReminderTone>("Friendly");
-  const [language, setLanguage] = useState<Language>("English");
   const [length, setLength] = useState<Length>("Short");
   const [sourceLabel, setSourceLabel] = useState("Template");
   const [generated, setGenerated] = useState(false);
@@ -221,7 +220,7 @@ function ReminderComposer({ invoice, companyName, activity, pendingRequest, reco
     loadGate.current = true;
     setLoading(true); setGenerating(true); setConfirmed(false); setError(""); setMessage("");
     try {
-      const draft = await generateReminder(invoice.id, context.invoice.updated_at, tone, language, length);
+      const draft = await generateReminder(invoice.id, context.invoice.updated_at, tone, length);
       if (draft.error !== undefined) { setError(draft.error); setNeedsRefresh(true); return; }
       setSubject(draft.subject); setBody(draft.body); setSourceLabel(draft.source);
       setGenerated(true); setEdited(true); setPendingTone(null);
@@ -286,9 +285,8 @@ function ReminderComposer({ invoice, companyName, activity, pendingRequest, reco
         <fieldset className="reminder-tones" disabled={locked || loading || needsRefresh || stale}><legend>Choose a tone</legend>{tones.map((item) => <label key={item}><input type="radio" name={`${id}-tone`} value={item} checked={tone === item} onChange={() => { setTone(item); setConfirmed(false); if (edited) setPendingTone(item); else applyTemplate(item); }} />{item}</label>)}</fieldset>
         {current.due_on < context.now.slice(0, 10) && <fieldset className="reminder-tones" disabled={locked || loading || needsRefresh || stale}>
           <legend>Draft options</legend>
-          <label>Language <select value={language} onChange={(e) => setLanguage(e.target.value as Language)}>{["English","Arabic","Malay"].map((name) => <option key={name}>{name}</option>)}</select></label>
           <label>Length <select value={length} onChange={(e) => setLength(e.target.value as Length)}>{["Short","Detailed"].map((name) => <option key={name}>{name}</option>)}</select></label>
-          <button type="button" className="logout-button" onClick={() => void generate()}>{generated ? "Regenerate reminder" : "Generate AI reminder"}</button>
+          <button type="button" className="logout-button" onClick={() => void generate()}>{generated ? "Regenerate reminder" : "Generate reminder draft"}</button>
           <span>{sourceLabel} draft{edited ? " · generating replaces the current text" : ""}</span>
         </fieldset>}
         {pendingTone && <p className="form-message">Your edits are kept. <button type="button" className="text-link" disabled={locked || loading || needsRefresh || stale} onClick={() => applyTemplate(pendingTone)}>Use {pendingTone} template</button> to replace them.</p>}

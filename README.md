@@ -2,7 +2,7 @@
 
 A responsive invoice workspace for small UK web design and marketing agencies. Built with Next.js App Router, TypeScript, Tailwind CSS 4 and Supabase Auth. Accounts, company memberships, clients and invoices use authenticated Supabase data. No payment processing or automated follow-up emails are connected.
 
-The authenticated dashboard is at `/`. Open `/welcome` for the public product page and synthetic interactive demo. The workspace includes a read-only Collection Copilot, explainable dashboard priorities and editable multilingual reminder drafts. Email and WhatsApp are manual handoffs. Model configuration is optional.
+The authenticated dashboard is at `/`. Open `/welcome` for the public product page and synthetic interactive demo. The workspace includes a read-only English Collection Copilot, explainable dashboard priorities and editable English reminder drafts. Email and WhatsApp are manual handoffs. Model configuration is optional.
 
 See the [release candidate runbook](docs/release-candidate.md) for deployment, SMTP and provider setup, and the [demo and submission guide](docs/hackathon-demo.md) for the presentation and user testing.
 

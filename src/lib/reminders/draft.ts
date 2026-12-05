@@ -54,13 +54,13 @@ const copy = {
     facts: ["Invoice", "Balance due", "Due date", "Days overdue"],
     prior: "Previous reminder",
     requests: [
-      "Could you share an expected payment date?",
-      "Please confirm when payment is expected.",
-      "Please arrange payment and confirm the date.",
+      "Could you let us know when you expect to make payment?",
+      "Please reply with the date we can expect payment, or let us know if anything is holding it up.",
+      "Please arrange payment of the outstanding balance and let us know when we can expect it.",
     ],
-    assistance: "Please let us know if you need any invoice details.",
-    confirmation: "If payment is already on its way, please let us know.",
-    sign: "Thank you",
+    assistance: "If you’ve already paid or need a copy of the invoice, please let us know.",
+    confirmation: "If payment is already on its way, please let us know so we can update our records.",
+    sign: "Thank you.",
   },
   Arabic: {
     subject: "تذكير بالدفع",
@@ -116,15 +116,15 @@ export function compose(
     invoice.due_on,
     String(days),
   ];
-  const facts = words.facts
-    .map((label, i) => label + ": " + amounts[i])
-    .join(length === "Short" ? " · " : "\n");
+  const facts = language === "English"
+    ? `The remaining balance on invoice ${amounts[0]} is ${amounts[1]}. Payment was due on ${amounts[2]}${length === "Detailed" && days > 0 ? ` (${days} ${days === 1 ? "day" : "days"} overdue)` : ""}.`
+    : words.facts.map((label, i) => label + ": " + amounts[i]).join(length === "Short" ? " · " : "\n");
   const request =
     words.requests[tone === "Friendly" ? 0 : tone === "Professional" ? 1 : 2];
   const text: Record<Paragraph, string> = {
     greeting: words.hello + " " + client + ",",
     balance: facts,
-    history: words.prior + ": " + (previous?.slice(0, 10) ?? ""),
+    history: language === "English" && previous ? "This follows our reminder on " + previous.slice(0, 10) + "." : words.prior + ": " + (previous?.slice(0, 10) ?? ""),
     request,
     assistance: words.assistance,
     confirmation: words.confirmation,

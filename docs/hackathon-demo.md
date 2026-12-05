@@ -4,8 +4,8 @@
 
 - **0:00–0:20.** Open `/welcome`. Introduce freelancers and small teams who need to track overdue invoices and prepare respectful follow-ups. Point out the synthetic-data label.
 - **0:20–0:45.** Switch from Dashboard to Priorities in the public demo. Show GBP and USD independently. Explain why North Studio is listed first using its due date and remaining balance.
-- **0:45–1:10.** Open Copilot. Ask what is due this week. Switch to the authenticated synthetic staging workspace and show that the same workflow reads workspace records with links to invoices and clients.
-- **1:10–1:40.** Choose an overdue invoice. Generate an Arabic reminder, edit the draft, and show its source label. Demonstrate the draft handoff and explicit sent confirmation without contacting a real customer. Describe model inference as live only after confirming it with the authorized provider.
+- **0:45–1:10.** Open Copilot. Ask “What should we do today?” Switch to the authenticated synthetic staging workspace and show that the same workflow reads workspace records with links to invoices and clients.
+- **1:10–1:40.** Choose an overdue invoice. Generate a professional English reminder, edit the draft, and show its source label. Demonstrate the draft handoff and explicit sent confirmation without contacting a real customer. Describe model inference as live only after confirming it with the authorized provider.
 - **1:40–2:00.** Return to the dashboard. Summarize exact per-currency balances, explainable priorities and reviewer-controlled reminders. Share the demo URL and invite feedback.
 
 ## Real-user session

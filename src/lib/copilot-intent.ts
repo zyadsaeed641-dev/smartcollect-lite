@@ -1,18 +1,27 @@
 import { collectionQuestions, type CollectionQuestion } from "./collection.ts";
 import { chatJson, type ProviderConfig } from "./reminders/chat.ts";
 
+const normalize = (text: string) => text.normalize("NFKC").toLowerCase().replace(/[’‘]/g, "'").trim();
 const vocabulary = {
-  today: /\b(today|contact|prioriti\w*|hari ini|hubungi|keutamaan)\b|اليوم|أتواصل|اتصل|أولوي/,
-  overdue: /\b(overdue|late|tertunggak|lewat)\b|متأخر|المتأخرة/,
-  balances: /\b(balance\w*|outstanding|owed|receive|unpaid|baki|belum bayar|berapa)\b|الرصيد|مستحق|كم|مدفوع/,
-  clients: /\b(client\w*|customer\w*|largest|biggest|pelanggan|terbesar)\b|عملاء|العملاء|أكبر/,
-  week: /\b(week|upcoming|expected|minggu|dijangka)\b|الأسبوع|اسبوع|القادم|متوقع/,
-  summary: /\b(summary|summari\w*|overview|ringkasan|ringkaskan)\b|لخص|ملخص|نظرة/,
-  draft: /\b(reminder\w*|draft|write|peringatan|draf|tulis)\b|تذكير|مسودة|اكتب/,
+  today: /\b(today|contact|prioriti\w*|next steps?|what (?:should|can) (?:i|we) do)\b/,
+  overdue: /\b(overdue|late)\b/,
+  balances: /\b(balance\w*|outstanding|owed|receive|unpaid)\b/,
+  clients: /\b(client\w*|customer\w*|largest|biggest)\b/,
+  week: /\b(week|upcoming|expected)\b/,
+  summary: /\b(summary|summari\w*|overview|(?:what(?:'s| is) )new|situation|how (?:are|is) (?:we|collections) doing)\b/,
+  draft: /\b(reminder\w*|draft)\b/,
 } satisfies Record<CollectionQuestion, RegExp>;
 
+export function assistantGreeting(text: string): string | null {
+  return /^(?:(?:hi|hello|hey)(?: copilot)?|good (?:morning|afternoon|evening)|how are you(?: doing)?|how(?:'s| is) it going|thanks|thank you)[!.?,\s]*$/.test(normalize(text))
+    ? "I’m here and ready to help with collections. Ask ‘What should we do today?’ to see where to start."
+    : null;
+}
+
 export function questionSignals(text: string): CollectionQuestion[] {
-  const normalized = text.normalize("NFKC").toLowerCase().replace(/[\u064b-\u065f]/g, "");
+  const normalized = normalize(text);
+  if (/^(?:what(?:'s| is) (?:the |our )?(?:situation|status)(?: today)?|what(?:'s| is) new(?: today)?)[.!?\s]*$/.test(normalized)) return ["summary"];
+  if (/^(?:what (?:should|can) (?:i|we) do(?: today)?|what(?:'s| is) (?:the )?(?:next step|priority)(?: today)?)[.!?\s]*$/.test(normalized)) return ["today"];
   return (Object.keys(vocabulary) as CollectionQuestion[]).filter(key => vocabulary[key].test(normalized));
 }
 
