@@ -1730,6 +1730,17 @@ summary:focus-visible {
   color: var(--muted);
   font-weight: 400;
 }
+.promise-draft {
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+  margin-top: 4px;
+  display: grid;
+  gap: 12px;
+}
+.promise-draft h3 {
+  font-size: 14px;
+  margin: 0;
+}
 .follow-up-activity {
   padding: 4px 24px 20px;
 }

@@ -8,6 +8,7 @@ import {
   todayUTC,
 } from "@/lib/ledger";
 import { FollowUpsPanel } from "./follow-ups-panel";
+import { PaymentPromisePanel } from "./payment-promise-panel";
 import { followUpData } from "@/lib/workspace/follow-up-queries";
 const titles: Record<string, string> = {
   invoices: "Your invoices",
@@ -90,7 +91,10 @@ export async function WorkspaceSection({ section, selectedClient }: { section: S
           {clients.length > 0 && <ClientsDirectory clients={clientBalances(clients, invoices)} selectedClient={selectedClient} />}
         </>
       ) : section === "follow-ups" ? (
-        <FollowUpsPanel invoices={invoices} clients={clients} companyName={company.name} recoveryScope={`${user.id}:${company.id}`} activity={followUps?.activity ?? []} historyAvailable={followUps?.historyAvailable ?? false} now={new Date().toISOString()} />
+        <>
+          <PaymentPromisePanel key={`${user.id}:${company.id}`} invoices={invoices} clients={clients} companyName={company.name} recoveryScope={`${user.id}:${company.id}`} now={new Date().toISOString()} />
+          <FollowUpsPanel invoices={invoices} clients={clients} companyName={company.name} recoveryScope={`${user.id}:${company.id}`} activity={followUps?.activity ?? []} historyAvailable={followUps?.historyAvailable ?? false} now={new Date().toISOString()} />
+        </>
       ) : (
         <section className="panel settings-panel">
           <h2>{company.name}</h2>

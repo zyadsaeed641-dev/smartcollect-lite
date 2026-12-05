@@ -2,6 +2,8 @@
 
 A responsive invoice workspace for small UK web design and marketing agencies. Built with Next.js App Router, TypeScript, Tailwind CSS 4 and Supabase Auth. Accounts, company memberships, clients and invoices use authenticated Supabase data. No payment processing or automated follow-up emails are connected.
 
+**Hackathon build work:** The payment-promise workflow started in ILMUcode and was then reviewed and hardened. In Follow-ups, record a promise for a due or overdue unpaid invoice, track its status, and prepare a manual email draft. Promises are stored in this browser only; they do not sync to other devices, change invoices, or send email.
+
 The authenticated dashboard is at `/`. Open `/welcome` for the public product page and synthetic interactive demo. The workspace includes a read-only English Collection Copilot, explainable dashboard priorities and editable English reminder drafts. Email and WhatsApp are manual handoffs. Model configuration is optional.
 
 See the [release candidate runbook](docs/release-candidate.md) for deployment, SMTP and provider setup, and the [demo and submission guide](docs/hackathon-demo.md) for the presentation and user testing.
