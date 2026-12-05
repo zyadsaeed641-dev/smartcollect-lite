@@ -210,3 +210,21 @@ test("drag and drop and replacing a file are available without losing keyboard f
   expect(await page.evaluate(() => window.csvUiFixture.writes.length)).toBe(0);
   await accessible(page);
 });
+
+test("ignored extra columns stay transparent and optional billing email can be removed", async ({ page }) => {
+  await upload(page, [header + ",Department", invoice("UX-EXTRA", "GBP", "not-a-billing-address") + ",Studio Operations"].join("\n"));
+  await expect(page.getByRole("status").filter({ hasText: /required columns matched/ })).toHaveText(/7 of 7 required columns matched · 1 extra column ignored/);
+  const ignored = page.locator("details").filter({ has: page.getByText("See ignored columns", { exact: true }) });
+  await ignored.locator("summary").click();
+  await expect(ignored.getByRole("listitem")).toHaveText("Department (column 9)");
+  await review(page);
+  await expect(page.locator(".csv-counts")).toContainText("1Need attention");
+  await page.getByRole("button", { name: "Ignore billing email", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Check your columns", exact: true })).toBeFocused();
+  await expect(ignored.getByRole("listitem")).toHaveText(["Email (column 8)", "Department (column 9)"]);
+  await review(page);
+  await expect(page.locator(".csv-counts")).toContainText("1Ready to import");
+  await expect(page.getByRole("button", { name: "Import 1 invoice", exact: true })).toBeDisabled();
+  expect(await page.evaluate(() => window.csvUiFixture.writes.length)).toBe(0);
+  await accessible(page);
+});

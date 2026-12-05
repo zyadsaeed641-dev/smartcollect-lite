@@ -33,6 +33,7 @@ test("Copilot answers from the active workspace and links to the matching client
   expect((await new AxeBuilder({ page }).withTags(["wcag2a","wcag2aa","wcag21aa"]).analyze()).violations).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: info.outputPath("copilot.png"), fullPage: true });
+  await page.getByText("More questions", { exact: true }).click();
   await page.getByRole("link", { name: "Which clients have the largest outstanding balances?" }).click();
   await page.getByRole("link", { name: "Studio Birch" }).click();
   await expect(page.getByRole("heading", { name: "Studio Birch" })).toBeVisible();

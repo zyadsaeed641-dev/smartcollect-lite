@@ -19,7 +19,7 @@ async function fill(page: Page) {
   await page.getByLabel("Amount", { exact: true }).fill("123.45");
   await page.getByLabel("Issue date").fill(dayOffset(-10));
   await page.getByLabel("Due date").fill(dayOffset(-1));
-  await page.getByLabel("Lifecycle status").selectOption("sent");
+  await page.getByLabel("Invoice status").selectOption("sent");
 }
 const payload = (number = "INV-0001", clientId: string | null = null) => ({
   invoice_number: number,

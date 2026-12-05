@@ -15,9 +15,9 @@ export function CopilotQuestion() {
       <input id={id} name="question" aria-describedby={id + "-hint"} maxLength={300} value={question} onChange={event => setQuestion(event.target.value)} disabled={pending} required />
       <button type="submit" className="primary-button" disabled={pending}>{pending ? "Finding an answer…" : "Ask Copilot"}</button>
     </div>
-    <div role="status">
+    <div className="copilot-reply" role="status" aria-atomic="true">
       {result && ("error" in result ? result.error : <>
-        <p>{result.reply}</p>
+        <p className="copilot-reply-text">{result.reply}</p>
         {result.intent && <p>{result.source && <span>{result.source} · </span>}<Link className="auth-link" href={`/copilot?question=${result.intent}`}>{collectionQuestions[result.intent]}</Link></p>}
       </>)}
     </div>

@@ -172,6 +172,7 @@ export function InvoiceTable({
                           {i.invoice_number}{" "}
                           <ArrowUpRight size={14} aria-hidden="true" />
                         </button>
+                        <small className="invoice-due-mobile">Due {i.due_on}</small>
                       </div>
                     </div>
                   </th>
@@ -194,6 +195,7 @@ export function InvoiceTable({
           </table>
         </div>
       ) : (
+        <>
         <EmptyState
           title={items.length ? "No invoices found" : "No invoices yet"}
           description={
@@ -202,6 +204,13 @@ export function InvoiceTable({
               : "Create your first invoice to start tracking your company’s balances."
           }
         />
+          {!items.length && !preview && (
+            <div className="empty-state-actions">
+              <Link className="primary-button" href="/invoices/new">Create first invoice</Link>
+              <Link className="logout-button" href="/invoices/import">Import an invoice CSV</Link>
+            </div>
+          )}
+        </>
       )}
       <div className="table-footer">
         <span role="status" aria-live="polite" aria-atomic="true">
@@ -275,7 +284,7 @@ export function InvoiceTable({
         <h2 id={`${dialogId}-title`}>Invoice details</h2>
         <p id={`${dialogId}-description`}>
           {selectedInvoice &&
-            `${selectedInvoice.invoice_number} · ${selectedInvoice.client} — ${selectedInvoice.description}. ${moneyMinor(selectedInvoice.total_amount_minor, selectedInvoice.currency)} (${selectedInvoice.currency}), issued ${selectedInvoice.issued_on}, due ${selectedInvoice.due_on}. Lifecycle: ${selectedInvoice.status}. Collection status: ${selectedInvoice.collection}.`}
+            `${selectedInvoice.invoice_number} · ${selectedInvoice.client} — ${selectedInvoice.description}. ${moneyMinor(selectedInvoice.total_amount_minor, selectedInvoice.currency)} (${selectedInvoice.currency}), issued ${selectedInvoice.issued_on}, due ${selectedInvoice.due_on}. Invoice status: ${selectedInvoice.status}. Collection status: ${selectedInvoice.collection}.`}
         </p>
         {selectedInvoice &&
           ["sent", "paid"].includes(selectedInvoice.status) && (

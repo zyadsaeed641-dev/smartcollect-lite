@@ -27,7 +27,7 @@ export function CollectionDemo() {
     setDraft(compose(invoice, names.north, today, undefined, brief.tone, brief.language, brief.length, templatePlan(brief)).body);
   }
   return <section className="marketing-demo" id="demo" aria-labelledby="demo-title">
-    <header><h2 id="demo-title">Explore the workspace</h2><p>Synthetic examples · Simulated AI · 2 Dec 2026</p></header>
+    <header><h2 id="demo-title">Try it with sample invoices</h2><p>Synthetic examples · Simulated AI</p></header>
     <div className="marketing-tabs" role="group" aria-label="Demo views">
       {views.map(label => <button key={label} type="button" aria-pressed={view === label} onClick={() => setView(label)}>{label}</button>)}
     </div>

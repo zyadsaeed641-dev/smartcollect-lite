@@ -2528,3 +2528,39 @@ summary:focus-visible {
 .copilot-question label { font-weight: 650; }
 .copilot-question > div:first-of-type { display: flex; flex-wrap: wrap; gap: .6rem; }
 .copilot-question input { flex: 1 1 14rem; min-width: 0; max-width: 100%; padding: .65rem; border: 1px solid #78988a; border-radius: .4rem; }
+
+/* Keep the common path visible; expand advanced options in place. */
+.dashboard-heading-controls { display: flex; flex-wrap: wrap; gap: .65rem; align-items: center; }
+.dashboard-next-actions { margin-block: 1rem; }
+.dashboard-see-all { margin-top: .5rem; display: inline-flex; }
+.copilot-more-questions { flex-basis: 100%; }
+.copilot-more-questions > summary, .management-details > summary { cursor: pointer; color: var(--green); font-weight: 650; width: fit-content; padding-block: .45rem; }
+.copilot-more-links { display: flex; flex-wrap: wrap; gap: .5rem; padding-block: .35rem .5rem; }
+.copilot-reply:not(:empty) { padding: .8rem .95rem; border: 1px solid #dfe9e0; border-radius: .65rem; background: #edf4ee; }
+.copilot-reply p { margin: 0; }
+.copilot-reply p + p { margin-top: .35rem; }
+.copilot-reply span { color: var(--muted); font-size: .86rem; }
+.management-details { margin-top: .65rem; }
+.empty-state-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .65rem; margin-top: .75rem; }
+.marketing-hero { padding-block: clamp(2.1rem, 6vw, 5.6rem); }
+.nav-more, .invoice-due-mobile { display: none; }
+.nav-more summary:focus-visible, .copilot-more-questions > summary:focus-visible, .management-details > summary:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; border-radius: .3rem; }
+
+@media (max-width: 650px) {
+  .sidebar nav { padding: 0; overflow: visible; margin-top: .65rem; }
+  .sidebar nav > .nav-link--secondary { display: none; }
+  .nav-more { display: block; min-width: 0; }
+  .nav-more[open] { flex: 0 0 100%; }
+  .nav-more summary { cursor: pointer; list-style: none; display: flex; align-items: center; min-height: 44px; width: fit-content; }
+  .nav-more summary::-webkit-details-marker { display: none; }
+  .nav-more-links { display: flex; flex-wrap: wrap; gap: 3px; }
+  .invoice-due-mobile { display: block; color: var(--muted); font-size: 12px; margin-top: 3px; overflow-wrap: anywhere; }
+  .table-scroll .row-action, .table-scroll td.amount { white-space: normal; overflow-wrap: anywhere; }
+  .dashboard-heading-controls .primary-button { min-height: 44px; }
+}
+@media (max-width: 370px) {
+  .sidebar nav > :is(.nav-link, .nav-more) .nav-link svg, .sidebar nav > .nav-link svg { display: none; }
+  .sidebar nav .nav-link { padding-inline: 8px; }
+}
+
+.marketing-demo-note { color: var(--muted); font-size: .9rem; margin-top: .6rem; }

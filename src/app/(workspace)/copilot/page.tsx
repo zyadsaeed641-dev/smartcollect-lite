@@ -8,11 +8,14 @@ import { moneyMinor, todayUTC } from "@/lib/ledger";
 import { followUpData, recentPaymentsForCollection } from "@/lib/workspace/follow-up-queries";
 
 export const metadata: Metadata = { title: "Collection Copilot" };
+const featuredQuestions = ["today", "overdue", "draft"] as const;
+const moreQuestions = Object.entries(collectionQuestions).filter(([key]) => !featuredQuestions.some(featured => featured === key));
 
 export default async function Copilot({ searchParams }: { searchParams: Promise<{ question?: string }> }) {
   const { invoices, clients, activity, historyAvailable } = await followUpData();
   const recentPayments = await recentPaymentsForCollection();
-  const question = collectionQuestion((await searchParams).question);
+  const requestedQuestion = (await searchParams).question;
+  const question = collectionQuestion(requestedQuestion);
   const today = todayUTC();
   const weekday = new Date(today + "T00:00:00Z").getUTCDay();
   const daysToSunday = (7 - weekday) % 7;
@@ -32,8 +35,15 @@ export default async function Copilot({ searchParams }: { searchParams: Promise<
     <div className="page-heading"><div><h1>Collection Copilot<span>.</span></h1><p>Review your invoices, decide who to contact, and prepare payment reminders.</p></div></div>
     <CopilotQuestion />
     <nav className="collection-questions" aria-label="Suggested questions">
-      {Object.entries(collectionQuestions).map(([key, label]) =>
-        <Link key={key} className="logout-button" aria-current={key === question ? "page" : undefined} href={`/copilot?question=${key}`}>{label}</Link>)}
+      {featuredQuestions.map(key =>
+        <Link key={key} className="logout-button" aria-current={key === question ? "page" : undefined} href={`/copilot?question=${key}`}>{collectionQuestions[key]}</Link>)}
+      <details className="copilot-more-questions" open={moreQuestions.some(([key]) => key === requestedQuestion) || undefined}>
+        <summary className="logout-button">More questions</summary>
+        <div className="copilot-more-links">
+          {moreQuestions.map(([key, label]) =>
+            <Link key={key} className="logout-button" aria-current={key === question ? "page" : undefined} href={`/copilot?question=${key}`}>{label}</Link>)}
+        </div>
+      </details>
     </nav>
     <div className="collection-answer">
       {(question === "summary" || question === "balances") && <section className="panel collection-panel">
@@ -56,7 +66,7 @@ export default async function Copilot({ searchParams }: { searchParams: Promise<
       </section> : question === "balances" ? null :
         <CollectionRecommendations clients={clients} historyAvailable={historyAvailable}
           title={question === "week" ? "Due by Sunday (UTC)" : question === "draft" ? "Choose an overdue invoice to draft a reminder" : question === "overdue" ? "Overdue invoices" : "Who to contact"}
-          rows={question === "week" ? due : question === "draft" || question === "overdue" ? overdue : rows.slice(0, 5)} />}
+          rows={question === "week" ? due : question === "draft" || question === "overdue" ? overdue : question === "today" ? rows : rows.slice(0, 5)} />}
     </div>
   </>;
 }

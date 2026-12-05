@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useId, useState, useSyncExternalStore } from "react";
-import Link from "next/link";
 import { Wallet, Clock3, CalendarDays, CircleCheck } from "lucide-react";
 import { StatCard } from "./ui";
 import { moneyMinor, invoiceCount } from "@/lib/ledger";
@@ -98,7 +97,7 @@ export function DashboardFinances({
       <div className="dashboard-currency-toolbar">
         <div>
           <h2 id={`${id}-title`}>Your balances</h2>
-          <p id={`${id}-help`}>One currency at a time. No conversion or combined totals.</p>
+          <p id={`${id}-help`}>Showing {summary.currency} in the four cards below. Priorities and recent invoices still show all currencies.</p>
         </div>
         <div className="form-field dashboard-currency-control">
           <label htmlFor={`${id}-currency`}>Dashboard currency</label>
@@ -130,7 +129,7 @@ export function DashboardFinances({
             detail={summary.paidThisMonth.count ? `${invoiceCount(summary.paidThisMonth.count)} paid in ${month}` : `No fully paid invoices in ${month}`} tone="green" icon={CircleCheck} />
         </div>
         {summary.invoiceCount === 0 ? (
-          <p className="dashboard-balance-note">No invoices yet. Your {summary.currency} totals will appear here. <Link className="auth-link" href="/invoices/new">Create your first invoice</Link>.</p>
+          <p className="dashboard-balance-note">No invoices in {summary.currency} yet. Totals will appear here when you add one.</p>
         ) : BigInt(summary.outstanding.amount) === 0n && (
           <p className="dashboard-balance-note">No outstanding balance in {summary.currency}. {unpaid.length ? "Choose a currency with an unpaid balance to see what needs attention." : "Your invoice and payment records are kept in All currencies and Invoices."}</p>
         )}

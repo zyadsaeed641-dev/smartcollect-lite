@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useSyncExternalStore } from "react";
 import {
   ArrowUpRight,
   CheckCheck,
@@ -11,7 +12,6 @@ import {
   Users,
   Settings,
   ChevronDown,
-  HelpCircle,
 } from "lucide-react";
 const navigation = [
   { label: "Dashboard", href: "/", icon: LayoutDashboard },
@@ -21,6 +21,12 @@ const navigation = [
   { label: "Clients", href: "/clients", icon: Users },
   { label: "Settings", href: "/settings", icon: Settings },
 ];
+const narrowNavigation = "(max-width: 650px)";
+function subscribeToNavigationSize(notify: () => void) {
+  const query = window.matchMedia(narrowNavigation);
+  query.addEventListener("change", notify);
+  return () => query.removeEventListener("change", notify);
+}
 export function Sidebar({
   companyName,
   email,
@@ -33,13 +39,24 @@ export function Sidebar({
   invoiceTotal: number;
 }) {
   const path = usePathname();
+  const compact = useSyncExternalStore(subscribeToNavigationSize,
+    () => window.matchMedia(narrowNavigation).matches, () => false);
+  const isCurrent = (href: string) => href === "/" ? path === href : path === href || path.startsWith(href + "/");
+  const renderLink = ({ label, href, icon: Icon }: (typeof navigation)[number]) => (
+    <Link key={href} href={href} aria-current={isCurrent(href) ? "page" : undefined}
+      className={`nav-link ${isCurrent(href) ? "active" : ""}`}>
+      <Icon size={19} aria-hidden="true" />
+      {label}
+      {label === "Invoices" && <span className="nav-count">{invoiceTotal}</span>}
+    </Link>
+  );
   return (
     <aside className="sidebar">
       <Link href="/" className="brand">
         <span className="brand-symbol">
           <CheckCheck size={23} aria-hidden="true" />
         </span>
-        SmartCollect<span className="lite">LITE</span>
+        SmartCollect
       </Link>
       <div className="workspace">
         <span className="workspace-icon" aria-hidden="true">
@@ -49,28 +66,18 @@ export function Sidebar({
           <strong>{companyName}</strong>
           <small>Company workspace</small>
         </div>
-        <ChevronDown size={15} aria-hidden="true" />
       </div>
       <div className="nav-label">WORKSPACE</div>
       <nav aria-label="Main navigation">
-        {navigation.map(({ label, href, icon: Icon }) => (
-          <Link
-            key={href}
-            href={href}
-            aria-current={
-              (href === "/" ? path === href : path.startsWith(href))
-                ? "page"
-                : undefined
-            }
-            className={`nav-link ${(href === "/" ? path === href : path.startsWith(href)) ? "active" : ""}`}
-          >
-            <Icon size={19} aria-hidden="true" />
-            {label}
-            {label === "Invoices" && (
-              <span className="nav-count">{invoiceTotal}</span>
-            )}
-          </Link>
-        ))}
+        {compact ? navigation.slice(0, 3).map(renderLink) : navigation.map(renderLink)}
+        {compact && (
+          <details className="nav-more" key={path}>
+            <summary className={`nav-link ${navigation.slice(3).some(({ href }) => isCurrent(href)) ? "active" : ""}`}>
+              More <ChevronDown size={15} aria-hidden="true" />
+            </summary>
+            <div className="nav-more-links">{navigation.slice(3).map(renderLink)}</div>
+          </details>
+        )}
       </nav>
       <div className="sidebar-bottom">
         <div className="tip">
@@ -84,8 +91,8 @@ export function Sidebar({
           </Link>
         </div>
         <Link className="help" href="/settings">
-          <HelpCircle size={18} aria-hidden="true" />
-          Workspace help
+          <Settings size={18} aria-hidden="true" />
+          Workspace settings
         </Link>
         <div className="profile">
           <span className="avatar" aria-hidden="true">

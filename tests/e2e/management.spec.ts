@@ -54,7 +54,8 @@ async function fillInvoice(page: Page, clientId: string) {
   await page.getByLabel("Currency", { exact: true }).selectOption("GBP");
   await page.getByLabel("Issue date").fill(dayOffset(-10));
   await page.getByLabel("Due date").fill(dayOffset(-1));
-  await page.getByLabel("Lifecycle status").selectOption("sent");
+  await page.getByLabel("Invoice status").selectOption("sent");
+  await page.getByText("More details", { exact: true }).click();
   await page.getByLabel("Description (optional)").fill("Brand strategy");
 }
 test("create clients and invoices, edit and reload persisted records, and reconcile currency totals", async ({
@@ -130,7 +131,7 @@ test("create clients and invoices, edit and reload persisted records, and reconc
   await accessible(page);
   await page.getByLabel("Amount", { exact: true }).fill("200.50");
   await page.getByLabel("Currency", { exact: true }).selectOption("USD");
-  await page.getByLabel("Lifecycle status").selectOption("paid");
+  await page.getByLabel("Invoice status").selectOption("paid");
   await page.getByRole("button", { name: "Save invoice" }).click();
   await expect(
     page.getByRole("status").filter({ hasText: "Invoice updated." }),
@@ -139,7 +140,7 @@ test("create clients and invoices, edit and reload persisted records, and reconc
   await expect(page.getByLabel("Amount", { exact: true })).toHaveValue(
     "200.50",
   );
-  await expect(page.getByLabel("Lifecycle status")).toHaveValue("paid");
+  await expect(page.getByLabel("Invoice status")).toHaveValue("paid");
   const paid = await account.client
     .from("invoices")
     .select("*")
@@ -461,7 +462,7 @@ test("lifecycle transitions and currency precision persist without processing pa
   await fillInvoice(page, c.id);
   await page.getByLabel("Currency", { exact: true }).selectOption("JPY");
   await page.getByLabel("Amount", { exact: true }).fill("123");
-  await page.getByLabel("Lifecycle status").selectOption("draft");
+  await page.getByLabel("Invoice status").selectOption("draft");
   await page
     .getByRole("button", { name: "Create invoice", exact: true })
     .click();
@@ -472,7 +473,7 @@ test("lifecycle transitions and currency precision persist without processing pa
   expect(row.data!.total_amount_minor).toBe(123);
   for (const status of ["sent", "paid", "void", "draft"]) {
     await page.goto(`/invoices/${row.data!.id}/edit`);
-    await page.getByLabel("Lifecycle status").selectOption(status);
+    await page.getByLabel("Invoice status").selectOption(status);
     await page.getByRole("button", { name: "Save invoice" }).click();
     await expect(
       page.getByRole("status").filter({ hasText: "Invoice updated." }),

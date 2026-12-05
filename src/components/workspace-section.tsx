@@ -68,10 +68,7 @@ export async function WorkspaceSection({ section, selectedClient }: { section: S
           <div className="panel-heading">
             <div>
               <h2>All invoices</h2>
-              <p>
-                Search your company’s invoices by client, number, or
-                description.
-              </p>
+              <p>Search by client, invoice number, or description.</p>
             </div>
           </div>
           <InvoiceTable items={invoices} clients={clients} asOf={asOf} />
@@ -85,6 +82,9 @@ export async function WorkspaceSection({ section, selectedClient }: { section: S
                 title="No clients yet"
                 description="Create your first client to start managing invoices."
               />
+              <div className="empty-state-actions">
+                <Link className="primary-button" href="/clients/new">Create first client</Link>
+              </div>
             </section>
           )}
           {clients.length > 0 && <ClientsDirectory clients={clientBalances(clients, invoices)} selectedClient={selectedClient} />}
@@ -109,7 +109,7 @@ export async function WorkspaceSection({ section, selectedClient }: { section: S
             </div>
             <div>
               <dt>Integrations</dt>
-              <dd>Payments and automated emails are not connected</dd>
+              <dd>Record payments you received elsewhere. SmartCollect does not process payments. Draft reminders here and send them yourself.</dd>
             </div>
           </dl>
           <p>

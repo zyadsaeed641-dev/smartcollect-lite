@@ -15,7 +15,7 @@ async function accessible(page: Page) {
   // the completed form and branded document title before the full axe scan.
   if (await page.locator(".auth-form").count())
     await expect(page.locator(".auth-form")).toHaveAttribute("aria-busy", "false");
-  await expect(page).toHaveTitle(/SmartCollect Lite/);
+  await expect(page).toHaveTitle(/SmartCollect/);
   const result = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"])
     .analyze();

@@ -14,6 +14,7 @@ import {
   amountInput,
   currencies,
   lifecycleStatuses,
+  parseAmount,
   todayUTC,
 } from "@/lib/ledger";
 import { visibleClientReference } from "@/lib/csv-import";
@@ -98,6 +99,13 @@ export function ManagementForm({
   const [state, formAction, pending] = useActionState(action, {} as FormState);
   const feedback = useRef<HTMLDivElement>(null);
   const prefix = useId();
+  const fieldIssues: Partial<Record<string, string>> =
+    kind === "invoice" && state.error ? {
+      amount: parseAmount(values.amount, values.currency) === null
+        ? "Enter a positive amount using this currency’s decimal places." : undefined,
+      due_on: values.issued_on && values.due_on && values.due_on < values.issued_on
+        ? "The due date cannot be earlier than the issue date." : undefined,
+    } : {};
   useEffect(() => {
     if (state.error || state.message) feedback.current?.focus();
   }, [state]);
@@ -112,6 +120,8 @@ export function ManagementForm({
         id={`${prefix}-${name}`}
         name={name}
         {...props}
+        aria-invalid={fieldIssues[name] ? true : props["aria-invalid"]}
+        aria-describedby={[props["aria-describedby"], fieldIssues[name] && `${prefix}-${name}-error`].filter(Boolean).join(" ") || undefined}
         value={
           name === "invoice_number" && state.savedInvoiceNumber
             ? state.savedInvoiceNumber
@@ -119,6 +129,7 @@ export function ManagementForm({
         }
         onChange={change(name)}
       />
+      {fieldIssues[name] && <p id={`${prefix}-${name}-error`} className="form-error">{fieldIssues[name]}</p>}
     </div>
   );
   return (
@@ -323,7 +334,7 @@ export function ManagementForm({
               })}
             </div>
             <div className="form-field">
-              <label htmlFor={`${prefix}-status`}>Lifecycle status</label>
+              <label htmlFor={`${prefix}-status`}>Invoice status</label>
               <select
                 id={`${prefix}-status`}
                 name="status"
@@ -338,25 +349,27 @@ export function ManagementForm({
                 ))}
               </select>
             </div>
-            <p>
-              Draft and void invoices do not count towards outstanding balances.
-              Paid records the full amount as paid today, without processing a
-              payment. Changing a paid invoice to another status clears its paid
-              record. Void clears any recorded paid amount.
-            </p>
-            <div className="form-field">
-              <label htmlFor={`${prefix}-description`}>
-                Description (optional)
-              </label>
-              <textarea
-                id={`${prefix}-description`}
-                name="description"
-                maxLength={10000}
-                rows={3}
-                value={values.description}
-                onChange={change("description")}
-              />
-            </div>
+            {(values.status === "draft" || values.status === "void") && (
+              <p>{values.status === "void" ? "Void invoices don’t count toward the outstanding balance. Changing an eligible invoice to void clears its recorded paid amount." : "Draft invoices don’t count toward the outstanding balance."}</p>
+            )}
+            {values.status === "paid" && <p>Records the full amount as paid. This does not process a payment.</p>}
+            {invoice?.status === "paid" && values.status !== "paid" && values.status !== "void" && (
+              <p>Changing an eligible paid invoice to another status clears its recorded paid amount.</p>
+            )}
+            <details className="management-details" open={Boolean(invoice?.description) || undefined}>
+              <summary>More details</summary>
+              <div className="form-field">
+                <label htmlFor={`${prefix}-description`}>Description (optional)</label>
+                <textarea
+                  id={`${prefix}-description`}
+                  name="description"
+                  maxLength={10000}
+                  rows={3}
+                  value={values.description}
+                  onChange={change("description")}
+                />
+              </div>
+            </details>
           </>
         )}
       </fieldset>

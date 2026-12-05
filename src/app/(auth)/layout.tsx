@@ -13,10 +13,9 @@ export default function AuthLayout({
         <span className="brand-symbol">
           <CheckCheck size={23} aria-hidden="true" />
         </span>
-        SmartCollect<span className="lite">LITE</span>
+        SmartCollect
       </Link>
       <div className="panel auth-panel">{children}</div>
-      <p className="auth-footer">A little clarity for the work you love.</p>
     </main>
   );
 }

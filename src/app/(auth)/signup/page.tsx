@@ -16,12 +16,8 @@ export default async function Signup() {
   const configured = !!supabaseConfig() && !!siteOrigin();
   return (
     <>
-      <div className="eyebrow">A CALMER WORKSPACE</div>
-      <h1>
-        Make room for clarity<span aria-hidden="true">.</span>
-      </h1>
-      <p>Create an account with your email and password. We’ll send you a
-        confirmation link before setting up your company.</p>
+      <h1>Create an account</h1>
+      <p>Confirm your email before setting up your company workspace.</p>
       <p className="auth-next-step">
         Create account → Confirm email → Set up company
       </p>

@@ -156,7 +156,7 @@ for (const [path, title] of [
     page,
   }) => {
     await page.goto(path);
-    await expect(page).toHaveTitle(`${title} | SmartCollect Lite`);
+    await expect(page).toHaveTitle(`${title} | SmartCollect`);
     await expect(
       page
         .getByRole("navigation", { name: "Main navigation" })
@@ -215,7 +215,7 @@ test("branded not-found page provides a route back to the dashboard", async ({
   for (const path of ["/missing-section", "/not/a/real/page"]) {
     const response = await page.goto(path);
     expect(response?.status()).toBe(404);
-    await expect(page).toHaveTitle("Page not found | SmartCollect Lite");
+    await expect(page).toHaveTitle("Page not found | SmartCollect");
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
       "A little off the page",
     );

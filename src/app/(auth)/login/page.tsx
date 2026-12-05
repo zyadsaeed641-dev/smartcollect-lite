@@ -21,11 +21,7 @@ export default async function Login({
   const { signed_out } = await searchParams;
   return (
     <>
-      <div className="eyebrow">WELCOME BACK</div>
-      <h1>
-        Your workspace awaits<span aria-hidden="true">.</span>
-      </h1>
-      <p>Sign in to your SmartCollect account.</p>
+      <h1>Sign in</h1>
       {signed_out === "1" && (
         <p role="status" className="form-message">
           You’re signed out.

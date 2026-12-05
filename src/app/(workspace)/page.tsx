@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   description:
     "Track outstanding balances, overdue invoices, and recent payments in your company workspace.",
   title: {
-    absolute: "Dashboard — Invoice and cash flow overview | SmartCollect Lite",
+    absolute: "Dashboard — Invoice and cash flow overview | SmartCollect",
   },
 };
 export default async function Dashboard({
@@ -33,7 +33,8 @@ export default async function Dashboard({
   const { user, company, invoices, clients, activity, historyAvailable } = await followUpData();
   const recentPayments = await recentPaymentsForCollection();
   const reportingDate = todayUTC();
-  const actions = collectionRecommendations(invoices, activity, reportingDate, recentPayments).slice(0, 4);
+  const actions = collectionRecommendations(invoices, activity, reportingDate, recentPayments);
+  const recentInvoices = invoices.slice(0, 8);
   const { welcome, confirmed, password_reset } = await searchParams;
   return (
     <>
@@ -61,14 +62,18 @@ export default async function Dashboard({
           </h1>
           <p>Your company’s balances, recent invoices, and next follow-ups.</p>
         </div>
-        <div className="date-chip">
-          <CalendarDays size={16} aria-hidden="true" />
-          {new Intl.DateTimeFormat("en-GB", {
-            day: "numeric",
-            month: "long",
-            year: "numeric",
-            timeZone: "UTC",
-          }).format(new Date(reportingDate))}
+        <div className="dashboard-heading-controls">
+          <div className="date-chip">
+            <CalendarDays size={16} aria-hidden="true" />
+            {new Intl.DateTimeFormat("en-GB", {
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+              timeZone: "UTC",
+            }).format(new Date(reportingDate))}
+          </div>
+          <Link className="primary-button" href="/invoices/new">{invoices.length ? "Create invoice" : "Create your first invoice"}</Link>
+          {!invoices.length && <Link className="logout-button" href="/invoices/import">Import CSV</Link>}
         </div>
       </div>
       <DashboardFinances
@@ -79,11 +84,11 @@ export default async function Dashboard({
         companyId={company.id}
         asOf={reportingDate}
       />
-      <CollectionRecommendations rows={actions} clients={clients} historyAvailable={historyAvailable} />
+      <div className="dashboard-next-actions">
+        <CollectionRecommendations rows={actions.slice(0, 1)} clients={clients} historyAvailable={historyAvailable} />
+        {actions.length > 1 && <Link className="auth-link dashboard-see-all" href="/copilot?question=today">See all {actions.length} priorities</Link>}
+      </div>
       <div className="workspace-actions">
-        <Link className="primary-button" href="/invoices/new">
-          Create invoice
-        </Link>
         <Link className="auth-link" href="/clients/new">
           Create client
         </Link>
@@ -93,16 +98,16 @@ export default async function Dashboard({
           <div>
             <h2>
               Recent invoices{" "}
-              <span className="number-pill">{invoices.length}</span>
+              <span className="number-pill">{recentInvoices.length}</span>
             </h2>
-            <p>A clear picture of what’s coming in.</p>
+            <p>{invoices.length > recentInvoices.length ? `Showing ${recentInvoices.length} of ${invoices.length} invoices` : "A clear picture of what’s coming in."}</p>
           </div>
           <Link className="text-link" href="/invoices">
             View all invoices <ArrowUpRight size={17} aria-hidden="true" />
           </Link>
         </div>
         <InvoiceTable
-          items={invoices.slice(0, 8)}
+          items={recentInvoices}
           clients={clients}
           asOf={reportingDate}
           preview

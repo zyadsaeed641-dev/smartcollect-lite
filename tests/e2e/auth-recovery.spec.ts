@@ -25,7 +25,7 @@ const authClient = () => {
 };
 async function accessible(page: Page) {
   await expect(page.locator(".auth-panel h1")).toBeVisible();
-  await expect(page).toHaveTitle(/\S.*\| SmartCollect Lite$/);
+  await expect(page).toHaveTitle(/\S.*\| SmartCollect$/);
   await expect(page.locator(".auth-form")).toHaveAttribute(
     "aria-busy",
     "false",

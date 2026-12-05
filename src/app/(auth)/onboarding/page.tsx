@@ -29,10 +29,7 @@ export default async function Onboarding({
           Your password has been updated. You’re signed in.
         </p>
       )}
-      <div className="eyebrow">YOUR NEXT CHAPTER</div>
-      <h1>
-        A home for your work<span aria-hidden="true">.</span>
-      </h1>
+      <h1>Set up your company</h1>
       <p>
         Signed in as <strong>{user.email}</strong>. You don’t belong to a
         company yet.

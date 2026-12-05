@@ -248,6 +248,24 @@ export function CsvImporter() {
       );
   }
   const mappingError = doc ? checkMapping(mapping, doc.headers.length) : null;
+  const matchedColumns = fields.flatMap((f) => mapping[f] === undefined ? [] : [mapping[f]]);
+  const requiredMatched = requiredFields.filter((f) => {
+    const column = mapping[f];
+    return column !== undefined && matchedColumns.filter((match) => match === column).length === 1;
+  }).length;
+  const ignoredColumns = doc?.headers
+    .map((name, column) => ({ name, column }))
+    .filter(({ column }) => !matchedColumns.includes(column)) ?? [];
+  const billingEmailColumn = mapping.email;
+  function changeColumn(f: ImportField, column?: number) {
+    const next = { ...mapping };
+    if (column === undefined) delete next[f];
+    else next[f] = column;
+    setMapping(next);
+    setChoices({});
+    setDirty(true);
+    setConfirmed(false);
+  }
   const saved =
     results?.filter((r) => r.outcome === "imported" || r.outcome === "already")
       .length ?? 0;
@@ -275,15 +293,7 @@ export function CsvImporter() {
           value={index ?? ""}
           aria-invalid={hint ? true : undefined}
           aria-describedby={hint ? `${id}-${f}-help` : undefined}
-          onChange={(e) => {
-            const next = { ...mapping };
-            if (e.target.value === "") delete next[f];
-            else next[f] = Number(e.target.value);
-            setMapping(next);
-            setChoices({});
-            setDirty(true);
-            setConfirmed(false);
-          }}
+          onChange={(e) => changeColumn(f, e.target.value === "" ? undefined : Number(e.target.value))}
         >
           <option value="">{requiredFields.includes(f) ? "Choose a column" : "Not included"}</option>
           {doc?.headers.map((h, column) => (
@@ -384,9 +394,29 @@ export function CsvImporter() {
           aria-labelledby={`${id}-mapping`}
         >
           <h2 id={`${id}-mapping`} ref={mappingHeading} tabIndex={-1}>Check your columns</h2>
-          <p>
-            {mappingError ? "A few columns need your choice before we can prepare a preview." : "Your required columns are matched. You can review your invoices now, or change a match below."}
+          <p role="status">
+            <strong>{requiredMatched} of {requiredFields.length} required columns matched</strong>
+            {" · "}{ignoredColumns.length} extra {ignoredColumns.length === 1 ? "column ignored" : "columns ignored"}
           </p>
+          {mappingError && <p>Choose a match for each required field before reviewing your invoices.</p>}
+          {ignoredColumns.length > 0 && (
+            <details className="csv-help">
+              <summary>See ignored columns</summary>
+              <ul>
+                {ignoredColumns.map(({ name, column }) => <li key={column}>{name || "Untitled"} (column {column + 1})</li>)}
+              </ul>
+              <p>These columns won’t be imported. To use one, choose it in the column matches below.</p>
+            </details>
+          )}
+          {billingEmailColumn !== undefined && (
+            <p className="csv-help-note">
+              Billing email (optional) uses “{doc.headers[billingEmailColumn] || "Untitled"}” (column {billingEmailColumn + 1}).{" "}
+              <button type="button" className="text-link" disabled={!!busy} onClick={() => {
+                changeColumn("email");
+                requestFocus("mapping");
+              }}>Ignore billing email</button>
+            </p>
+          )}
           {doc.warnings.map((warning, index) => (
             <p className="csv-warning" key={index}>
               {warning}
@@ -426,7 +456,7 @@ export function CsvImporter() {
               Review your invoices
             </h2>
             <p>
-              Check what’s ready and resolve any client questions below. Only invoices marked Ready will be imported.
+              Check what’s ready. Only invoices marked Ready will be imported; you can fix skipped rows later.
             </p>
             <div className="csv-counts">
               <span>
@@ -455,6 +485,7 @@ export function CsvImporter() {
               </div>
             )}
             <p className="csv-plan-summary">{preview.plan.length} {preview.plan.length === 1 ? "invoice is" : "invoices are"} ready. {skippedCount ? `${skippedCount} ${skippedCount === 1 ? "row will" : "rows will"} be skipped: ${attentionCount} needing attention and ${duplicateCount} ${duplicateCount === 1 ? "duplicate" : "duplicates"}. You can fix skipped rows and import them later.` : "No rows will be skipped."}</p>
+            {attentionCount > 0 && (<p className="csv-help-note">Check the line numbers and reasons below. To fix a column match, change it above and update the preview. To fix a value, download the errors CSV or edit your original file and upload it again.</p>)}
             {preview.blankRows > 0 && (
               <p>{preview.blankRows} empty lines ignored.</p>
             )}
@@ -521,7 +552,7 @@ export function CsvImporter() {
               </p>
             )}
             <p id={`${id}-scroll-help`} className="csv-scroll-hint">
-              Swipe or scroll across the preview for dates and review notes.
+              Swipe or scroll across the preview for dates and any fixes by line number.
               With a keyboard, focus the preview and use the arrow keys.
             </p>
             <div

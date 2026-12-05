@@ -22,6 +22,10 @@ async function prepare(page: Page, number = "REM-1") {
   await expect(subject(page)).toBeEnabled();
   await expect(body(page)).not.toHaveValue("");
 }
+async function openDraftOptions(page: Page) {
+  const options = dialog(page).locator("details").filter({ has: page.getByText("Tone and length", { exact: true }) });
+  if (await options.getAttribute("open") === null) await options.locator("summary").click();
+}
 async function confirm(page: Page) {
   await dialog(page).getByRole("checkbox", { name: "I confirm I sent this exact subject and message myself", exact: true }).check();
 }
@@ -71,6 +75,7 @@ test("empty, mixed-status and currency queues prioritize remaining balances and 
   await prepare(page, "UPCOMING");
   await expect(body(page)).toHaveValue(/JP¥10 \(JPY\)/);
   await expect(body(page)).toHaveValue(/nothing you need to do before the due date/);
+  await openDraftOptions(page);
   await dialog(page).getByRole("radio", { name: "Firm but polite", exact: true }).check();
   await expect(body(page)).toHaveValue(/Please note/);
   await accessible(page);
@@ -83,9 +88,11 @@ test("editable tones, clipboard and email drafts make no records; only confirmed
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/follow-ups"); await prepare(page);
   await expect(subject(page)).toBeFocused();
+  await openDraftOptions(page);
   await expect(dialog(page).getByRole("radio", { name: "Friendly", exact: true })).toBeChecked();
   await expect(body(page)).toHaveValue(/£80\.00 \(GBP\)/);
   await body(page).fill("Keep my edits");
+  await openDraftOptions(page);
   await dialog(page).getByRole("radio", { name: "Professional", exact: true }).check();
   await expect(body(page)).toHaveValue("Keep my edits");
   await dialog(page).getByRole("button", { name: "Use Professional template", exact: true }).click();
@@ -228,6 +235,7 @@ test("stale invoice refusal preserves edits and requires a fresh review before r
   await dialog(page).getByRole("button", { name: "Review latest invoice and history", exact: true }).click();
   await expect(dialog(page).locator(".reminder-invoice-context")).toContainText("£179.50");
   await expect(body(page)).toHaveValue("My edits must not disappear.");
+  await openDraftOptions(page);
   await dialog(page).getByRole("radio", { name: "Professional", exact: true }).check();
   await expect(body(page)).toHaveValue("My edits must not disappear.");
   await dialog(page).getByRole("button", { name: "Use Professional template", exact: true }).click();
@@ -395,7 +403,10 @@ test("English reminder fallback uses current balance and prepares WhatsApp witho
   const row = await invoice();
   await page.goto("/follow-ups");
   await prepare(page);
+  await expect(dialog(page).getByText("Tone and length", { exact: true })).toBeVisible();
+  await expect(dialog(page).getByRole("combobox", { name: "Length" })).toHaveCount(0);
   await expect(dialog(page).getByLabel("Language")).toHaveCount(0);
+  await openDraftOptions(page);
   await dialog(page).getByRole("button", { name: "Generate reminder draft" }).click();
   await expect(body(page)).toHaveValue(/The remaining balance on invoice REM-1 is £80\.00 GBP/);
   await expect(dialog(page).getByRole("status")).toContainText("Template draft ready");

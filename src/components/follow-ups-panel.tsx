@@ -260,13 +260,13 @@ function ReminderComposer({ invoice, companyName, activity, pendingRequest, reco
     onClose={() => { if (document.activeElement === document.body) onClose(); }}
     onKeyDown={(event) => {
       if (event.key !== "Tab") return;
-      const items = event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled),a[href],input:not(:disabled),textarea:not(:disabled),select:not(:disabled),[tabindex="0"]');
+      const items = [...event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled),a[href],input:not(:disabled),textarea:not(:disabled),select:not(:disabled),[tabindex="0"],summary')].filter((item) => item.getClientRects().length > 0);
       const visible = [...items].filter((el) => el.getClientRects().length);
       if (event.shiftKey && document.activeElement === visible[0]) { event.preventDefault(); visible.at(-1)?.focus(); }
       else if (!event.shiftKey && document.activeElement === visible.at(-1)) { event.preventDefault(); visible[0]?.focus(); }
     }}>
     <div className="reminder-dialog-heading"><h2 id={`${id}-title`}>{saved ? "Reminder recorded" : eligible ? "Prepare reminder" : "Follow-up history"}</h2><button type="button" ref={closeButton} className="logout-button" onClick={close} aria-label="Close reminder"><X size={18} aria-hidden="true" /></button></div>
-    <p id={`${id}-intro`}>Prepare and send the message yourself. Only your explicit confirmation creates a sent record.</p>
+    <p id={`${id}-intro`}>Edit the draft, send it yourself, then record it here.</p>
     {(error || message || (!eligible && context)) && <p ref={feedback} tabIndex={-1} className={error ? "form-error" : "form-message"} role={error ? "alert" : "status"}>{error || message || "This invoice does not need a payment reminder. Its recorded history is kept below."}</p>}
     {loading && <p role="status">{generating ? "Preparing reminder…" : "Loading invoice and recorded activity…"} </p>}
     {saving && <p role="status">Recording your sent confirmation…</p>}
@@ -282,6 +282,9 @@ function ReminderComposer({ invoice, companyName, activity, pendingRequest, reco
       {(eligible || frozen) && <>
         {!saved && <>
         {!eligible && frozen && <p className="form-message">This invoice no longer needs a reminder. Retrying only checks your earlier record; it cannot create a new record for a paid invoice.</p>}
+        <div className="form-field"><label htmlFor={`${id}-subject`}>Subject <span className="reminder-limit">200 characters maximum</span></label><input id={`${id}-subject`} ref={subjectInput} value={subject} maxLength={400} readOnly={locked} disabled={loading} onChange={(e) => { setSubject(e.target.value); setEdited(true); setConfirmed(false); }} /></div>
+        <div className="form-field"><label htmlFor={`${id}-body`}>Message <span className="reminder-limit">10,000 characters maximum</span></label><textarea id={`${id}-body`} ref={bodyInput} dir="auto" value={body} maxLength={20000} rows={11} readOnly={locked} disabled={loading} onChange={(e) => { setBody(e.target.value); setEdited(true); setConfirmed(false); }} /></div>
+        <details className="account-details"><summary>Tone and length</summary>
         <fieldset className="reminder-tones" disabled={locked || loading || needsRefresh || stale}><legend>Choose a tone</legend>{tones.map((item) => <label key={item}><input type="radio" name={`${id}-tone`} value={item} checked={tone === item} onChange={() => { setTone(item); setConfirmed(false); if (edited) setPendingTone(item); else applyTemplate(item); }} />{item}</label>)}</fieldset>
         {current.due_on < context.now.slice(0, 10) && <fieldset className="reminder-tones" disabled={locked || loading || needsRefresh || stale}>
           <legend>Draft options</legend>
@@ -290,15 +293,15 @@ function ReminderComposer({ invoice, companyName, activity, pendingRequest, reco
           <span>{sourceLabel} draft{edited ? " · generating replaces the current text" : ""}</span>
         </fieldset>}
         {pendingTone && <p className="form-message">Your edits are kept. <button type="button" className="text-link" disabled={locked || loading || needsRefresh || stale} onClick={() => applyTemplate(pendingTone)}>Use {pendingTone} template</button> to replace them.</p>}
-        <div className="form-field"><label htmlFor={`${id}-subject`}>Subject <span className="reminder-limit">200 characters maximum</span></label><input id={`${id}-subject`} ref={subjectInput} value={subject} maxLength={400} readOnly={locked} disabled={loading} onChange={(e) => { setSubject(e.target.value); setEdited(true); setConfirmed(false); }} /></div>
-        <div className="form-field"><label htmlFor={`${id}-body`}>Message <span className="reminder-limit">10,000 characters maximum</span></label><textarea id={`${id}-body`} ref={bodyInput} dir="auto" value={body} maxLength={20000} rows={11} readOnly={locked} disabled={loading} onChange={(e) => { setBody(e.target.value); setEdited(true); setConfirmed(false); }} /></div>
+        </details>
         {invalid && <p className="csv-warning">{invalid}</p>}
+        <h3>1. Send the draft yourself</h3>
         <div className="workspace-actions reminder-copy-actions"><button type="button" className="primary-button" disabled={loading || !!invalid || !eligible || needsRefresh || stale} onClick={() => void copy("message")}><Copy size={16} aria-hidden="true" /> Copy message</button><button type="button" className="logout-button" disabled={loading || !subject || !eligible || needsRefresh || stale} onClick={() => void copy("subject")}>Copy subject</button>
           {!invalid && eligible && !loading && !needsRefresh && !stale && <a className="logout-button" target="_blank" rel="noopener noreferrer" href={"https://wa.me/?text=" + encodeURIComponent(body)}>Open WhatsApp draft</a>}
           {draft.href && !invalid && eligible && !needsRefresh && !stale && <a className="logout-button" href={draft.href}><Mail size={16} aria-hidden="true" /> Open email draft</a>}</div>
         <p className="reminder-helper">{draft.reason}</p>
         {!saved && <section className="reminder-record" aria-label="Confirm a manually sent reminder">
-          <h3>Sent it yourself?</h3><p>Record it only after you’ve sent it. Copying or opening a draft does not count as sending.</p>
+          <h3>2. Record that you sent it</h3><p>Only mark it as sent after you send it. Copying or opening the draft doesn’t send it.</p>
           <div className="form-field"><label htmlFor={`${id}-channel`}>How did you send it?</label><select id={`${id}-channel`} value={channel} disabled={locked || loading || needsRefresh || stale} onChange={(e) => { setChannel(e.target.value as "email" | "manual"); setConfirmed(false); }}><option value="email">Email</option><option value="manual">Another manual channel</option></select></div>
           <label className="paid-confirmation"><input type="checkbox" checked={confirmed} disabled={locked || loading || !!context.historyError || needsRefresh || stale} onChange={(e) => setConfirmed(e.target.checked)} />I confirm I sent this exact subject and message myself</label>
           {(!frozen || saving) && <button type="button" className="primary-button" disabled={saving || loading || !confirmed || !!context.historyError || needsRefresh || recoveryError || (stale && !frozen) || (!!invalid && !frozen)} onClick={() => void record()}>{saving ? "Recording…" : "Mark as sent"}</button>}

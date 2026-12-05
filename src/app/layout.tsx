@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 export const metadata: Metadata = {
   title: {
-    default: "SmartCollect Lite — Your cash flow, in focus",
-    template: "%s | SmartCollect Lite",
+    default: "SmartCollect — Your cash flow, in focus",
+    template: "%s | SmartCollect",
   },
   description:
     "A simple invoice dashboard for independent UK creative agencies.",

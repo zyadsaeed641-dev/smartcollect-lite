@@ -34,7 +34,7 @@ export default async function WorkspaceLayout({
         <footer className="app-footer">
           <span>Made for the work you love.</span>
           <span>
-            SmartCollect Lite <span>© 2026</span>
+            SmartCollect <span>© 2026</span>
           </span>
         </footer>
       </div>
